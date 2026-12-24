@@ -15,10 +15,7 @@ drop policy if exists "Users can read own profile" on public.profiles;
 create policy "Users can read own profile"
   on public.profiles for select
   to authenticated
-  using (auth.uid() = id or exists (
-    select 1 from public.profiles as admin_profile
-    where admin_profile.id = auth.uid() and admin_profile.role = 'admin'
-  ));
+  using (auth.uid() = id);
 
 create or replace function public.handle_new_user()
 returns trigger
@@ -39,5 +36,6 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
--- Não crie políticas de INSERT/UPDATE/DELETE para alunos.
--- Assim, o próprio aluno não consegue conceder acesso ou se tornar administrador.
+-- Alunos não recebem políticas de INSERT/UPDATE/DELETE.
+-- Isso impede que um aluno conceda acesso a si mesmo ou altere seu papel.
+-- A liberação administrativa será feita por uma operação protegida no servidor.
