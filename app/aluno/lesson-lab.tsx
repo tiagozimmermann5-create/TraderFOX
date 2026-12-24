@@ -1,0 +1,219 @@
+"use client";
+
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+
+type Candle = {o:number; h:number; l:number; c:number};
+type Mode = "rsi" | "macd" | "williams";
+type Scenario = "alta" | "baixa" | "lateral";
+const GREEN="#40d9a3", RED="#ff8188", GOLD="#edc477", PURPLE="#baa8fa", MUTED="#bac9cd", GRID="#34484d";
+const f=(v:number,d=2)=>v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const css = `
+.gf-lab {border:1px solid #39635c;background:#101d21;border-radius:12px;padding:14px;margin:16px 0;color:#e9efec;overflow:hidden}
+.gf-lab h4{margin:0 0 9px;font-size:17px;color:#a8f3d3}
+.gf-lab p{font-size:14px;margin:8px 0;line-height:1.5}
+.gf-lab .gf-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.gf-lab button{font:inherit;font-size:13px;font-weight:650;background:#1d3337;border:1px solid #49636a;color:#e9efec;border-radius:7px;padding:9px 12px;cursor:pointer;min-height:38px}
+.gf-lab button[aria-pressed=true],.gf-lab button.primary{background:#245648;border-color:#40d9a3;color:#c6ffe9}
+.gf-lab button:disabled{opacity:.45;cursor:default}.gf-lab button:focus-visible,.gf-lab input:focus-visible{outline:2px solid #edc477;outline-offset:2px}
+.gf-lab input[type=range]{width:100%;accent-color:#40d9a3;margin:8px 0}
+.gf-lab label{font-size:13px;color:#bac9cd}
+.gf-lab svg{display:block;width:100%;height:auto;max-width:720px;margin:6px auto}
+.gf-lab .gf-readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:10px 0}
+.gf-lab .gf-readout>div{background:#1a2e32;border-radius:8px;padding:10px;min-width:0}
+.gf-lab .gf-readout span{display:block;color:#bac9cd;font-size:12px}.gf-lab .gf-readout strong{font-size:19px;font-variant-numeric:tabular-nums}
+.gf-lab .gf-note{color:#bac9cd;font-size:12px}
+.gf-lab .gf-heat{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:10px 0}
+.gf-lab .gf-heat button{border:1px solid #9cbcb050;min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px;font-size:12px;overflow-wrap:anywhere}
+.gf-lab .gf-heat b{font-size:16px;margin-top:4px}
+.gf-lab .gf-calendar{display:grid;gap:8px}.gf-lab .gf-calendar button{text-align:left;display:flex;gap:12px;align-items:center}.gf-lab .gf-calendar button b{color:#edc477;font-size:20px;min-width:34px}.gf-lab .gf-calendar small{display:block;color:#bac9cd;margin-top:3px}
+.gf-lab .gf-chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}.gf-lab .gf-chain span{padding:8px;background:#1a3534;border:1px solid #3c625d;border-radius:8px;font-size:13px}
+@media(max-width:480px){.gf-lab{padding:10px}.gf-lab .gf-heat button{font-size:10px;min-height:74px}.gf-lab .gf-heat b{font-size:13px}}
+`;
+
+function useReplay(total:number, initial:number) {
+  const [step,setStep]=useState(initial);
+  const [playing,setPlaying]=useState(false);
+  useEffect(()=>{
+    if(!playing)return;
+    const id=window.setInterval(()=>setStep(s=>Math.min(total,s+1)),360);
+    return ()=>window.clearInterval(id);
+  },[playing,total]);
+  useEffect(()=>{if(step>=total)setPlaying(false)},[step,total]);
+  return {step,playing,setStep,setPlaying,play:()=>{if(step>=total)setStep(1);setPlaying(true)},reset:()=>{setPlaying(false);setStep(1)}};
+}
+function ReplayControls({r,total,label}:{r:ReturnType<typeof useReplay>;total:number;label:string}) {
+  return <>
+    <div className="gf-controls">
+      <button type="button" className="primary" onClick={()=>r.play()} disabled={r.playing}>▶ Animar</button>
+      <button type="button" onClick={()=>r.setPlaying(false)} disabled={!r.playing}>Pausar</button>
+      <button type="button" onClick={()=>{r.setPlaying(false);r.setStep(Math.min(total,r.step+1))}} disabled={r.step>=total}>Avançar +1</button>
+      <button type="button" onClick={r.reset}>↺ Reiniciar</button>
+    </div>
+    <label>{label} {r.step} de {total}<input type="range" min={1} max={total} value={r.step} aria-label={label} onChange={e=>{r.setPlaying(false);r.setStep(Number(e.target.value))}}/></label>
+  </>;
+}
+export function ChartReplay({children}:{children:ReactNode}) {
+  const r=useReplay(24,24);
+  return <div className="gf-lab"><style>{css}</style>
+    <h4>Exemplo visual em replay</h4>
+    <div style={{clipPath:"inset(0 "+(100-r.step/24*100)+"% 0 0)",transition:"clip-path 260ms linear"}}>{children}</div>
+    <ReplayControls r={r} total={24} label="Etapa da ilustração"/>
+    <p className="gf-note">Reprodução progressiva do desenho didático; não são cotações de mercado.</p>
+  </div>;
+}
+
+function makeCandles(s:Scenario):Candle[] {
+  let prev=100;
+  return Array.from({length:94},(_,i)=>{
+    let d=Math.sin(i*1.13)*.58+Math.cos(i*.47)*.28;
+    if(i<38)d+=Math.sin(i*.36)*.14;
+    else if(s==="alta")d+=(i<59?.74:i<73?-.56:.68);
+    else if(s==="baixa")d+=(i<59?-.74:i<73?.56:-.68);
+    else d+=Math.sin(i*.53)*.78;
+    const o=prev,c=o+d,h=Math.max(o,c)+.32+Math.abs(Math.sin(i*2))*.22,l=Math.min(o,c)-.32-Math.abs(Math.cos(i*1.6))*.19;
+    prev=c;return {o,h,l,c};
+  });
+}
+function ema(v:number[],p:number):number[] {
+  const k=2/(p+1);let a=v[0];return v.map((x,i)=>{if(i)a=x*k+a*(1-k);return a});
+}
+function indicators(data:Candle[]) {
+  const c=data.map(a=>a.c),e12=ema(c,12),e26=ema(c,26),macd=e12.map((a,i)=>a-e26[i]),signal=ema(macd,9);
+  const rsi:(number|null)[]=Array(c.length).fill(null),wr:(number|null)[]=Array(c.length).fill(null);
+  let g=0,l=0;
+  for(let i=1;i<c.length;i++){
+    const d=c[i]-c[i-1],gain=Math.max(0,d),loss=Math.max(0,-d);
+    if(i<=14){g+=gain/14;l+=loss/14}else{g=(g*13+gain)/14;l=(l*13+loss)/14}
+    if(i>=14)rsi[i]=g===0&&l===0?50:l===0?100:100-100/(1+g/l);
+  }
+  for(let i=13;i<c.length;i++){
+    const win=data.slice(i-13,i+1),hi=Math.max(...win.map(a=>a.h)),lo=Math.min(...win.map(a=>a.l));
+    wr[i]=hi===lo?null:-100*(hi-c[i])/(hi-lo);
+  }
+  return {rsi,wr,macd,signal,hist:macd.map((a,i)=>a-signal[i])};
+}
+function IndicatorLab({mode}:{mode:Mode}) {
+  const [scenario,setScenario]=useState<Scenario>("alta");
+  const data=useMemo(()=>makeCandles(scenario),[scenario]),ind=useMemo(()=>indicators(data),[data]);
+  const start=38,total=data.length-start,r=useReplay(total,18);
+  const visible=data.slice(start,start+r.step),price=visible[visible.length-1],idx=start+r.step-1;
+  const all=data.slice(start),min=Math.min(...all.map(a=>a.l))-.8,max=Math.max(...all.map(a=>a.h))+.8;
+  const x=(i:number)=>42+i*450/(total-1),yp=(v:number)=>16+(max-v)/(max-min)*145;
+  const isMACD=mode==="macd",isRSI=mode==="rsi";
+  const line=isMACD?ind.macd:isRSI?ind.rsi:ind.wr;
+  const val=line[idx]??0,signal=ind.signal[idx],hist=ind.hist[idx];
+  const mag=Math.max(0.6,...ind.macd.slice(start).map(Math.abs),...ind.signal.slice(start).map(Math.abs),...ind.hist.slice(start).map(Math.abs))*1.15;
+  const ilow=isMACD?-mag:isRSI?0:-100,ihigh=isMACD?mag:isRSI?100:0;
+  const yi=(v:number)=>198+(ihigh-v)/(ihigh-ilow)*98;
+  const levels=isMACD?[0]:isRSI?[70,50,30]:[-20,-50,-80];
+  const path=(a:(number|null)[])=>a.slice(start,start+r.step).map((v,i)=>v===null?"":x(i)+","+yi(v)).filter(Boolean).join(" ");
+  const title=isMACD?"MACD (12, 26, 9)":isRSI?"RSI (14)":"Williams %R (14)";
+  const note=isMACD?(hist>0?"MACD acima da linha de sinal: diferença positiva.":hist<0?"MACD abaixo da linha de sinal: diferença negativa.":"Linhas coincidentes."):isRSI?(val>=70?"RSI acima de 70: ganhos predominaram; não significa venda automática.":val<=30?"RSI abaixo de 30: perdas predominaram; não significa compra automática.":"RSI entre 30 e 70: compare a força com a estrutura."):
+  (val>=-20?"Fechamento próximo das máximas dos últimos 14 candles.":val<=-80?"Fechamento próximo das mínimas dos últimos 14 candles.":"Fechamento dentro da amplitude recente.");
+  return <section className="gf-lab"><style>{css}</style><h4>Laboratório de {title}</h4>
+    <p>Escolha o cenário e acompanhe como o indicador reage ao fechamento de cada candle.</p>
+    <div className="gf-controls">{(["alta","baixa","lateral"] as Scenario[]).map(s=><button type="button" key={s} aria-pressed={s===scenario} onClick={()=>{setScenario(s);r.reset()}}>{s==="lateral"?"Lateralização":s==="alta"?"Tendência de alta":"Tendência de baixa"}</button>)}</div>
+    <svg viewBox="0 0 540 322" role="img" aria-label={"Candles sintéticos e "+title}>
+      <rect width="540" height="322" rx="8" fill="#0c171b"/>
+      {[0,1,2,3,4].map(j=>{const v=max-(max-min)*j/4;return <g key={j}><line x1="40" x2="497" y1={yp(v)} y2={yp(v)} stroke={GRID} strokeDasharray="4 4"/><text x="36" y={yp(v)+4} fill={MUTED} fontSize="10" textAnchor="end">{f(v,1)}</text></g>})}
+      {visible.map((a,i)=>{const color=a.c>=a.o?GREEN:RED;return <g key={i}><line x1={x(i)} x2={x(i)} y1={yp(a.h)} y2={yp(a.l)} stroke={color} strokeWidth="1.3"/><rect x={x(i)-2.7} y={Math.min(yp(a.o),yp(a.c))} width="5.4" height={Math.max(1.5,Math.abs(yp(a.o)-yp(a.c)))} fill={color}/></g>})}
+      <line x1="40" x2="497" y1="180" y2="180" stroke={GRID}/>
+      <text x="43" y="193" fill={MUTED} fontSize="11">{title}</text>
+      {levels.map(v=><g key={v}><line x1="40" x2="497" y1={yi(v)} y2={yi(v)} stroke={GOLD} opacity=".7" strokeDasharray="4 5"/><text x="500" y={yi(v)+4} fill={GOLD} fontSize="11">{v}</text></g>)}
+      {isMACD&&ind.hist.slice(start,start+r.step).map((v,i)=><rect key={i} x={x(i)-2.5} y={Math.min(yi(0),yi(v))} width="5" height={Math.max(1,Math.abs(yi(0)-yi(v)))} fill={v>=0?"#3b9a77":"#b85864"}/>)}
+      <polyline points={path(line)} fill="none" stroke={isRSI?PURPLE:GREEN} strokeWidth="2.4" strokeLinejoin="round"/>
+      {isMACD&&<polyline points={path(ind.signal)} fill="none" stroke={GOLD} strokeWidth="2"/>}
+      <line x1={x(r.step-1)} x2={x(r.step-1)} y1="15" y2="297" stroke="#e7e9e9" strokeDasharray="3 6" opacity=".45"/>
+      <circle cx={x(r.step-1)} cy={yi(val)} r="3.8" fill={isRSI?PURPLE:GREEN}/>
+      <text x="270" y="315" textAnchor="middle" fill={MUTED} fontSize="10">Cada candle fechado atualiza os cálculos →</text>
+    </svg>
+    <div className="gf-readout"><div><span>Fechamento simulado</span><strong>{f(price.c)}</strong></div><div><span>{title}</span><strong style={{color:isRSI?PURPLE:GREEN}}>{f(val)}</strong></div>{isMACD&&<><div><span>Sinal (EMA9)</span><strong style={{color:GOLD}}>{f(signal)}</strong></div><div><span>Histograma</span><strong>{f(hist)}</strong></div></>}</div>
+    <ReplayControls r={r} total={total} label="Candle"/>
+    <p role="status">{note}</p><p className="gf-note">Série sintética, com histórico de aquecimento. RSI usa suavização de Wilder; Williams usa máximas e mínimas de 14 candles; MACD usa EMAs e histograma calculado. Não representa cotação nem recomendação.</p>
+  </section>;
+}
+
+const structures={
+  alta:{points:[100,104,102,108,105,112,109,115,112,117],marks:[[1,"Topo"],[2,"Fundo"],[3,"HH"],[4,"HL"],[5,"HH"],[6,"HL"],[7,"HH"],[8,"HL"]] as [number,string][],note:"HH = máxima mais alta; HL = mínima mais alta. Correções preservam fundos ascendentes."},
+  baixa:{points:[116,110,113,106,109,103,106,99,103,97],marks:[[1,"Fundo"],[2,"Topo"],[3,"LL"],[4,"LH"],[5,"LL"],[6,"LH"],[7,"LL"],[8,"LH"]] as [number,string][],note:"LL = mínima mais baixa; LH = máxima mais baixa. Repique não implica mudança de tendência."},
+  lateral:{points:[103,110,103,108,101,110,102,109,102,106],marks:[[1,"Resistência"],[2,"Suporte"],[3,"Topo"],[4,"Fundo"],[5,"Resistência"],[6,"Suporte"]] as [number,string][],note:"Preço alterna em uma faixa. Rompimento pode falhar; acompanhe fechamento e contexto."}
+};
+function StructureLab(){
+  const [s,setS]=useState<Scenario>("alta"),data=structures[s],r=useReplay(data.points.length,8);
+  const x=(i:number)=>42+i*462/(data.points.length-1),y=(v:number)=>24+(119-v)/24*175;
+  const coords=data.points.slice(0,r.step).map((v,i)=>x(i)+","+y(v)).join(" ");
+  return <section className="gf-lab"><style>{css}</style><h4>Máximas e mínimas — desenhe a estrutura</h4>
+    <div className="gf-controls">{(["alta","baixa","lateral"] as Scenario[]).map(a=><button type="button" key={a} aria-pressed={s===a} onClick={()=>{setS(a);r.reset()}}>{a==="alta"?"Alta":a==="baixa"?"Baixa":"Lateral"}</button>)}</div>
+    <svg viewBox="0 0 540 228" role="img" aria-label="Sequência de máximas e mínimas">
+      <rect width="540" height="228" rx="8" fill="#0c171b"/>{[100,105,110,115].map(v=><line key={v} x1="42" x2="505" y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray="4 5"/>)}
+      {s==="lateral"&&[102,110].map(v=><line key={v} x1="42" x2="505" y1={y(v)} y2={y(v)} stroke={GOLD} strokeDasharray="5 4"/>)}
+      <polyline points={coords} fill="none" stroke={s==="alta"?GREEN:s==="baixa"?RED:GOLD} strokeWidth="3.1" strokeLinejoin="round"/>
+      {data.marks.filter(([i])=>i<r.step).map(([i,label])=><g key={i}><circle cx={x(i)} cy={y(data.points[i])} r="4.5" fill="#f0f1e9"/><text x={x(i)} y={y(data.points[i])+(i%2===1?-12:17)} fontSize="10.5" fontWeight="bold" textAnchor="middle" fill="#f0f1e9">{label}</text></g>)}
+      <text x="270" y="219" textAnchor="middle" fill={MUTED} fontSize="11">Tempo e confirmação dos extremos →</text>
+    </svg><ReplayControls r={r} total={data.points.length} label="Ponto da estrutura"/><p>{data.note}</p><p className="gf-note">Desenho hipotético. Um topo ou fundo só se confirma após movimento posterior.</p></section>;
+}
+
+const macroCases=[
+  {name:"Inflação acima do esperado",actual:"CPI 0,5% · consenso 0,2%",moves:[1.0,-1.6,-1.1,3.2],yield:0.18,logic:["Inflação surpreende","Expectativa de juros sobe","Dólar pode fortalecer","Ouro pode sofrer pressão"],note:"Se juros reais subirem, ouro sem rendimento pode perder atratividade. A inflação também pode elevar a demanda por proteção; a reação não é garantida."},
+  {name:"Emprego perde força",actual:"Payroll +80 mil · consenso +150 mil",moves:[-.7,1.2,.7,-1.5],yield:-.12,logic:["Emprego abaixo do consenso","Mercado projeta cortes","Dólar pode enfraquecer","Ouro pode ganhar apoio"],note:"Uma surpresa negativa pode reduzir a expectativa de juros, mas medo de recessão também pode elevar o VIX e derrubar ações."},
+  {name:"Choque de aversão a risco",actual:"Notícia geopolítica hipotética",moves:[.8,1.4,-2.0,9.4],yield:-.09,logic:["Busca por proteção","Ações sob pressão","VIX pode subir","Ouro e dólar podem subir juntos"],note:"Correlação não é uma regra fixa. Em crise, investidores podem procurar dólar e ouro simultaneamente; liquidações podem ainda causar queda do ouro."},
+  {name:"Fed mais brando",actual:"Juros mantidos, discurso mais dovish",moves:[-.8,1.1,1.3,-2.7],yield:-.14,logic:["Comunicação do Fed","Projeção de juros cai","Dólar pode cair","Ouro e ações podem subir"],note:"Mesmo sem alterar a taxa, comunicado e entrevista podem mudar todo o preço esperado. Ações podem reagir de outra forma se houver medo de recessão."}
+];
+function MacroLab(){
+  const [s,setS]=useState(0),r=useReplay(13,7),c=macroCases[s],progress=(r.step-1)/12;
+  const names=["Dólar","Ouro","S&P 500","VIX"],colors=[PURPLE,GOLD,GREEN,RED];
+  const factor=(i:number)=>i<=3?0:Math.min(1,(i-3)/9)+(i===4?.16:i===6?-.10:0);
+  const y=(v:number)=>104-v*8.6,x=(i:number)=>47+i*445/12;
+  return <section className="gf-lab"><style>{css}</style><h4>Simulador macro — reação dos mercados</h4>
+    <div className="gf-controls">{macroCases.map((a,i)=><button type="button" key={a.name} aria-pressed={s===i} onClick={()=>{setS(i);r.reset()}}>{a.name}</button>)}</div>
+    <p><strong>Notícia hipotética:</strong> {c.actual}</p>
+    <div className="gf-chain">{c.logic.map((a,i)=><span key={a}>{i+1}. {a}</span>)}</div>
+    <svg viewBox="0 0 540 213" role="img" aria-label="Reação hipotética relativa de dólar, ouro, ações e volatilidade">
+      <rect width="540" height="213" rx="8" fill="#0c171b"/>
+      {[-10,-5,0,5,10].map(v=><g key={v}><line x1="45" x2="498" y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray="4 4"/><text x="38" y={y(v)+3} fill={MUTED} fontSize="9" textAnchor="end">{v}%</text></g>)}
+      <line x1={x(3)} x2={x(3)} y1="15" y2="190" stroke={GOLD} strokeDasharray="4 4"/><text x={x(3)} y="12" fill={GOLD} fontSize="10" textAnchor="middle">Notícia</text>
+      {c.moves.map((v,i)=><polyline key={i} points={Array.from({length:r.step},(_,j)=>x(j)+","+y(v*factor(j))).join(" ")} stroke={colors[i]} strokeWidth="2.5" fill="none"/>)}
+      <text x="270" y="207" fill={MUTED} fontSize="10" textAnchor="middle">Antes → divulgação → reação hipotética</text>
+    </svg>
+    <div className="gf-readout">{names.map((n,i)=><div key={n}><span>{n}</span><strong style={{color:colors[i]}}>{f(c.moves[i]*factor(r.step-1),1)}%</strong></div>)}<div><span>Juro real (variação)</span><strong>{f(c.yield*Math.max(0,(progress-.25)/.75),2)} p.p.</strong></div></div>
+    <ReplayControls r={r} total={13} label="Etapa da notícia"/><p>{c.note}</p><p className="gf-note">Exemplos arbitrários e simplificados, não previsões, retornos observados ou sinais. Variação do VIX em %, não pontos de índice.</p>
+  </section>;
+}
+
+const sectors=[{name:"Tecnologia",weight:35,items:"Software, chips e hardware",up:1.4,down:-2.2},{name:"Consumo",weight:15,items:"Varejo e consumo discricionário",up:.5,down:-1.1},{name:"Financeiro",weight:20,items:"Bancos, seguros",up:.7,down:-.9},{name:"Saúde",weight:15,items:"Farmacêuticas e hospitais",up:-.2,down:.2},{name:"Energia e outros",weight:15,items:"Petróleo, gás e demais setores",up:-.2,down:.6}];
+const companies=[{name:"Chips A",weight:20,items:"Tecnologia — empresa fictícia de semicondutores",up:2,down:-3},{name:"Software B",weight:15,items:"Tecnologia — empresa fictícia de software",up:.8,down:-1.4},{name:"Banco C",weight:15,items:"Financeiro — banco fictício",up:.7,down:-.9},{name:"Varejo D",weight:15,items:"Consumo — varejista fictício",up:.5,down:-1.1},{name:"Saúde E",weight:15,items:"Saúde — empresa fictícia",up:-.2,down:.2},{name:"Energia F",weight:10,items:"Energia — empresa fictícia",up:-.4,down:.8},{name:"Outras",weight:10,items:"Demais empresas fictícias",up:.2,down:.1}];
+function Heatmap(){
+  const [risk,setRisk]=useState(false),[picked,pick]=useState(0),[view,setView]=useState<"empresas"|"setores">("empresas");
+  const blocks=view==="empresas"?companies:sectors;
+  const returns=blocks.map(a=>risk?a.down:a.up),weighted=blocks.reduce((sum,a,i)=>sum+a.weight/100*returns[i],0),s=blocks[picked];
+  return <section className="gf-lab"><style>{css}</style><h4>Mapa de calor de empresas e setores</h4>
+    <div className="gf-controls"><button type="button" aria-pressed={view==="empresas"} onClick={()=>{setView("empresas");pick(0)}}>Empresas</button><button type="button" aria-pressed={view==="setores"} onClick={()=>{setView("setores");pick(0)}}>Setores</button></div><div className="gf-controls"><button type="button" aria-pressed={!risk} onClick={()=>setRisk(false)}>Apetite por risco</button><button type="button" aria-pressed={risk} onClick={()=>setRisk(true)}>Aversão a risco</button></div><p>Clique em uma empresa ou setor. O tamanho representa peso ilustrativo; a cor, retorno positivo ou negativo.</p>
+    <div className="gf-heat">{blocks.map((a,i)=><button type="button" key={a.name} aria-pressed={i===picked} onClick={()=>pick(i)} style={{gridColumn:"span "+Math.max(2,Math.round(a.weight/5)),background:returns[i]>=0?"#19513e":"#702e39"}}>{a.name}<b>{returns[i]>0?"+":""}{f(returns[i],1)}%</b><small>Peso {a.weight}%</small></button>)}</div>
+    <div className="gf-readout"><div><span>Índice simulado</span><strong style={{color:weighted>=0?GREEN:RED}}>{f(weighted,2)}%</strong></div><div><span>{s.name}: contribuição</span><strong>{f(s.weight/100*returns[picked],2)} p.p.</strong></div></div><p>{s.items}. Peso de {s.weight}% × retorno de {f(returns[picked],1)}% = {f(s.weight/100*returns[picked],2)} ponto percentual de contribuição.</p>
+    <p className="gf-note">Pesos e retornos inteiramente fictícios; mapa pedagógico com empresas fictícias e setores, não composição atual do S&P 500. O mapa revela movimentos e não causa automaticamente alta ou baixa do ouro/dólar.</p>
+  </section>;
+}
+const dates=[
+  ["05","JOLTS","12h00","Vagas abertas e rotatividade indicam a demanda por trabalhadores.","https://www.bls.gov/schedule/2027/01_sched_list.htm"],
+  ["08","NFP / Payroll","10h30","Vagas não agrícolas, desemprego, salários e revisões: compare com o consenso.","https://www.bls.gov/schedule/2027/01_sched_list.htm"],
+  ["13","CPI","10h30","Inflação ao consumidor; observe o núcleo e a diferença entre mês e ano.","https://www.bls.gov/schedule/2027/01_sched_list.htm"],
+  ["14","PPI","10h30","Preços ao produtor; pressões de custos podem ou não chegar ao consumidor.","https://www.bls.gov/schedule/2027/01_sched_list.htm"],
+  ["27","FOMC","16h00 / 16h30","Decisão e coletiva de imprensa; a reunião está prevista para 26–27 de janeiro.","https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"],
+  ["28","PIB + PCE","10h30","Estimativa inicial do PIB do 4º trimestre de 2026 e renda/gastos/PCE de dezembro.","https://www.bea.gov/news/schedule/next-year"]
+];
+function CalendarLab(){
+  const [picked,setPicked]=useState(1);
+  return <section className="gf-lab"><style>{css}</style><h4>Janeiro de 2027 — calendário econômico dos EUA</h4><p>Horário de Brasília (UTC−3). Clique na divulgação para aprender por que ela importa.</p>
+  <div className="gf-calendar">{dates.map((a,i)=><button type="button" key={a[0]} aria-pressed={i===picked} onClick={()=>setPicked(i)}><b>{a[0]}</b><span>{a[1]}<small>Janeiro · {a[2]}</small></span></button>)}</div><p><strong>{dates[picked][1]}</strong> — {dates[picked][3]}</p><p><a href={dates[picked][4]} target="_blank" rel="noopener noreferrer" style={{color:"#a8f3d3"}}>Consultar calendário oficial</a></p><p className="gf-note">Agenda consultada em 24/12/2026; está sujeita a alterações. A imagem de referência estava em WIB (UTC+7), por isso a decisão do Fed aparece no dia seguinte naquele fuso. Confira data, hora e fonte antes de usar.</p></section>;
+}
+
+export function LessonLab({id}:{id:string}) {
+  if(id==="gf-v2-05-01")return <IndicatorLab mode="williams"/>;
+  if(id==="gf-v2-05-02")return <IndicatorLab mode="rsi"/>;
+  if(id==="gf-v2-05-03")return <IndicatorLab mode="macd"/>;
+  if(id==="gf-v2-04-02"||id==="gf-v2-04-05")return <StructureLab/>;
+  if(id==="gf-v2-06-08")return <Heatmap/>;
+  if(id==="gf-v2-06-12")return <CalendarLab/>;
+  if(["gf-v2-06-02","gf-v2-06-03","gf-v2-06-04","gf-v2-06-06","gf-v2-06-07","gf-v2-06-09","gf-v2-06-11","gf-v2-06-13"].includes(id))return <MacroLab/>;
+  return null;
+}
