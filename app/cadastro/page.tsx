@@ -14,9 +14,13 @@ export default function Cadastro() {
 
   async function handleSignup(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setLoading(true);
     setMessage("");
     setSuccess(false);
+    if (password.length < 6 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+      setMessage("A senha precisa ter pelo menos 6 caracteres, uma letra e um número.");
+      return;
+    }
+    setLoading(true);
     try {
       const supabase = createClient();
       const { data, error } = await supabase.auth.signUp({
@@ -51,7 +55,7 @@ export default function Cadastro() {
         <form onSubmit={handleSignup}>
           <label className="field">Nome completo<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" placeholder="Seu nome" required /></label>
           <label className="field">E-mail<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="seu@email.com" required /></label>
-          <label className="field">Senha<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} placeholder="Mínimo de 8 caracteres" required /></label>
+          <label className="field">Senha<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={6} pattern="(?=.*[A-Za-z])(?=.*[0-9]).{6,}" title="Mínimo de 6 caracteres, com pelo menos uma letra e um número" placeholder="Mínimo 6, com letras e número" required /></label>
           {message && <p role="status" style={{ color: success ? "var(--green)" : "#ff8585", fontSize: 13, lineHeight: 1.5 }}>{message}</p>}
           <button className="btn" style={{ width: "100%" }} type="submit" disabled={loading}>{loading ? "Criando conta..." : "Criar cadastro"}</button>
         </form>
