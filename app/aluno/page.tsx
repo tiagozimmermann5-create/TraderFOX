@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "./logout-button";
+import { ChartReplay, LessonLab } from "./lesson-lab";
 
 type Series = {name:string; values:number[]; color:string};
 type MarketZone = {start:number;end:number;low:number;high:number;label:string;detail:string;color:string};
@@ -146,7 +147,7 @@ function Course({lessons}:{lessons:Lesson[]}) {
   const groups=Array.from(new Set(lessons.map(l=>l.module_order)));
   return <div>
     <p className="gf-sub">{groups.length} módulos · {lessons.length} aulas curtas · exemplos e exercícios</p>
-    <p className="gf-sub">Abra um módulo, selecione uma aula e clique em “Ver exemplo no gráfico” quando houver um exemplo visual.</p>
+    <p className="gf-sub">Abra um módulo e selecione uma aula. Explore os gráficos ilustrados, clique em Animar e avance etapa a etapa nos laboratórios interativos.</p>
     {groups.map((order,i)=>{
       const group=lessons.filter(l=>l.module_order===order);
       return <details className="gf-module" key={order} open={i===0?true:undefined}>
@@ -156,7 +157,8 @@ function Course({lessons}:{lessons:Lesson[]}) {
           <div className="gf-lesson-body"><p><strong>O que é:</strong> {l.summary}</p><p><strong>Como interpretar:</strong> {l.method}</p>
           {Array.isArray(l.rationale)&&l.rationale.length>0&&<section className="gf-rationale"><h4>Racional de interpretação</h4><dl>{l.rationale.map(([label,meaning],index)=><div className="gf-rationale-row" key={index}><dt>{label}</dt><dd>{meaning}</dd></div>)}</dl></section>}
           <div className="gf-example"><p><strong>Na prática:</strong> {l.example}</p></div>
-          {l.graph&&<details className="gf-visual"><summary>Ver exemplo no gráfico</summary><Chart g={l.graph}/></details>}
+          <LessonLab id={l.id}/>
+          {l.graph&&<details className="gf-visual" open><summary>Exemplo no gráfico — clique para recolher</summary><ChartReplay><Chart g={l.graph}/></ChartReplay></details>}
           <details className="gf-quiz"><summary>Teste rápido: {l.question}</summary><p>{l.answer}</p></details>
         </div></details>)}
       </details>;
@@ -173,6 +175,13 @@ function Course({lessons}:{lessons:Lesson[]}) {
       <li><a href="https://www.metatrader5.com/pt/terminal/help/trading/market_watch" target="_blank" rel="noopener noreferrer">MetaTrader 5 — especificação de símbolos</a></li>
       <li><a href="https://www.federalreserve.gov/monetarypolicy/fomc.htm" target="_blank" rel="noopener noreferrer">Federal Reserve — FOMC</a></li>
       <li><a href="https://www.bls.gov/" target="_blank" rel="noopener noreferrer">BLS — emprego e inflação nos EUA</a></li>
+      <li><a href="https://www.bls.gov/schedule/2027/01_sched_list.htm" target="_blank" rel="noopener noreferrer">BLS — calendário de janeiro de 2027</a></li>
+      <li><a href="https://www.bea.gov/news/schedule/next-year" target="_blank" rel="noopener noreferrer">BEA — calendário do PIB e PCE</a></li>
+      <li><a href="https://www.bea.gov/data/personal-consumption-expenditures-price-index" target="_blank" rel="noopener noreferrer">BEA — índice PCE</a></li>
+      <li><a href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener noreferrer">Fed — calendário FOMC</a></li>
+      <li><a href="https://www.federalreserve.gov/faqs/money_12856.htm" target="_blank" rel="noopener noreferrer">Fed — transmissão da política monetária</a></li>
+      <li><a href="https://www.cboe.com/tradable_products/vix/faqs" target="_blank" rel="noopener noreferrer">Cboe — metodologia e interpretação do VIX</a></li>
+      <li><a href="https://www.spglobal.com/spdji/en/methodology/article/sp-us-indices-methodology/" target="_blank" rel="noopener noreferrer">S&P DJI — metodologia do S&P 500</a></li>
     </ul></details>
   </div>;
 }
