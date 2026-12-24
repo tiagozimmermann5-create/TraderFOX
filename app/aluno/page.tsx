@@ -11,7 +11,7 @@ export default async function AlunoPage() {
 
   const { data: profile, error } = await supabase
     .from("profiles")
-    .select("full_name, access_granted")
+    .select("full_name, access_granted, role")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -38,6 +38,11 @@ export default async function AlunoPage() {
           <a className="logo" href="/">GAIN<span>FOX</span></a>
           <LogoutButton />
         </div>
+        {profile.role === "admin" && (
+          <div style={{marginTop:24}}>
+            <Link className="btn" href="/admin">Abrir painel administrativo</Link>
+          </div>
+        )}
         <div className="eyebrow" style={{marginTop:32}}>ÁREA DO ALUNO</div>
         <h1>Olá, {profile.full_name || user.email}.</h1>
         {profile.access_granted ? (
