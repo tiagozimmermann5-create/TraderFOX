@@ -79,7 +79,7 @@ function ema(v:number[],p:number):number[] {
   const k=2/(p+1);let a=v[0];return v.map((x,i)=>{if(i)a=x*k+a*(1-k);return a});
 }
 function indicators(data:Candle[]) {
-  const c=data.map(a=>a.c),e12=ema(c,12),e26=ema(c,26),macd=e12.map((a,i)=>a-e26[i]),signal=ema(macd,9);
+  const c=data.map(a=>a.c),e14=ema(c,14),e26=ema(c,26),macd=e14.map((a,i)=>a-e26[i]),signal=ema(macd,9);
   const rsi:(number|null)[]=Array(c.length).fill(null),wr:(number|null)[]=Array(c.length).fill(null);
   let g=0,l=0;
   for(let i=1;i<c.length;i++){
@@ -108,7 +108,7 @@ function IndicatorLab({mode}:{mode:Mode}) {
   const yi=(v:number)=>198+(ihigh-v)/(ihigh-ilow)*98;
   const levels=isMACD?[0]:isRSI?[70,50,30]:[-20,-50,-80];
   const path=(a:(number|null)[])=>a.slice(start,start+r.step).map((v,i)=>v===null?"":x(i)+","+yi(v)).filter(Boolean).join(" ");
-  const title=isMACD?"MACD (12, 26, 9)":isRSI?"RSI (14)":"Williams %R (14)";
+  const title=isMACD?"MACD (14, 26, 9)":isRSI?"RSI (14)":"Williams %R (14)";
   const note=isMACD?(hist>0?"MACD acima da linha de sinal: diferença positiva.":hist<0?"MACD abaixo da linha de sinal: diferença negativa.":"Linhas coincidentes."):isRSI?(val>=70?"RSI acima de 70: ganhos predominaram; não significa venda automática.":val<=30?"RSI abaixo de 30: perdas predominaram; não significa compra automática.":"RSI entre 30 e 70: compare a força com a estrutura."):
   (val>=-20?"Fechamento próximo das máximas dos últimos 14 candles.":val<=-80?"Fechamento próximo das mínimas dos últimos 14 candles.":"Fechamento dentro da amplitude recente.");
   return <section className="gf-lab"><style>{css}</style><h4>Laboratório de {title}</h4>
@@ -320,8 +320,8 @@ export function LessonLab({id,title="",moduleOrder}:{id:string;title?:string;mod
   if(id==="gf-v2-04-11")return <><TrendlineLab/>{graph??<StructureWorkshop initial={7}/>}</>;
   if(id==="gf-v2-04-02"||id==="gf-v2-04-05")return <><StructureLab/>{graph??<StructureWorkshop initial={7}/>}</>;
 
-  if(id==="gf-v2-05-04")return <><MovingAverageLab/><ShipLab/></>;
-  if(id==="gf-v2-04-01")return <PatternsLab/>;
+  if(id==="gf-v2-05-04"||id==="gt-ema")return <><MovingAverageLab/><ShipLab/></>;
+  if(id==="gf-v2-04-01"||id==="gt-candles")return <PatternsLab/>;
   if(id==="gf-v2-04-06")return <MultiTimeLab/>;
   if(id==="gf-v2-04-12"||/smart money|liquidez|sweep|choch|fair value gap|\bfvg\b|supply zone|demand zone/.test(t))return <SmartMoneyLab/>;
   if(id==="gf-v2-04-13")return <StructureWorkshop initial={pattern??0}/>;
@@ -329,13 +329,14 @@ export function LessonLab({id,title="",moduleOrder}:{id:string;title?:string;mod
   if(id==="gf-v2-06-20")return <CarryLab/>;
   if(id==="gf-v2-08-05"||id==="gf-v2-08-08")return <PropRiskLab initialFirm="enhanced"/>;
   if(id==="gf-v2-08-06")return <PropRiskLab initialFirm="ftmo"/>;
-  if(id==="gf-v2-05-01")return <IndicatorLab mode="williams"/>;
-  if(id==="gf-v2-05-02")return <IndicatorLab mode="rsi"/>;
-  if(id==="gf-v2-05-03")return <IndicatorLab mode="macd"/>;
+  if(id==="gf-v2-05-01"||id==="gt-williams")return <IndicatorLab mode="williams"/>;
+  if(id==="gf-v2-05-02"||id==="gt-rsi")return <IndicatorLab mode="rsi"/>;
+  if(id==="gf-v2-05-03"||id==="gt-macd")return <IndicatorLab mode="macd"/>;
 
   if(id==="gf-v2-06-08")return <Heatmap/>;
-  if(id==="gf-v2-06-12")return <CalendarLab/>;
+  if(id==="gf-v2-06-12"||id==="gt-calendar")return <CalendarLab/>;
   if(["gf-v2-06-02","gf-v2-06-03","gf-v2-06-04","gf-v2-06-06","gf-v2-06-07","gf-v2-06-09","gf-v2-06-11","gf-v2-06-13"].includes(id))return <MacroLab/>;
   return graph;
 }
+
 

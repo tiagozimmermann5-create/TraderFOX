@@ -1,3 +1,4 @@
+import Brand from "@/app/brand";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "@/app/aluno/logout-button";
@@ -20,7 +21,7 @@ export default async function AdminPage() {
   return (
     <main className="admin-shell">
       <header className="admin-header">
-        <a className="logo" href="/">G<span>FOX</span></a>
+        <Brand/>
         <div className="admin-header-right">
           <span className="admin-label">PAINEL ADMINISTRATIVO</span>
           <LogoutButton />
@@ -31,8 +32,9 @@ export default async function AdminPage() {
         <h1>Alunos e acessos</h1>
         <p>Olá, {profile.full_name || user.email}. Consulte os cadastros e libere o acesso dos alunos após confirmar o pagamento.</p>
       </section>
-      <div className="gf-student-actions"><a className="btn" href="/mentoria">Abrir central de mentoria e consultas de trades</a></div><StudentsTable />
+      <StudentsTable />
     </main>
   );
 }
+
 

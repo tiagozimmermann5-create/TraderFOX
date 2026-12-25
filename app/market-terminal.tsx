@@ -17,6 +17,7 @@ const assets = [
   {code:"DAX",name:"Alemanha · DAX",symbol:"XETR:DAX",kind:"Índice de bolsa"},
   {code:"NI225",name:"Japão · Nikkei 225",symbol:"TVC:NI225",kind:"Índice de bolsa"},
   {code:"UKX",name:"Reino Unido · FTSE 100",symbol:"TVC:UKX",kind:"Índice de bolsa"},
+  {code:"HSI",name:"Hong Kong · Hang Seng",symbol:"TVC:HSI",kind:"Índice de bolsa"},
   {code:"US10Y",name:"Treasury 10 anos",symbol:"TVC:US10Y",kind:"Rendimento em %",fred:"DGS10"},
   {code:"US02Y",name:"Treasury 2 anos",symbol:"TVC:US02Y",kind:"Rendimento em %",fred:"DGS2"},
   {code:"FED",name:"Taxa efetiva do Fed",symbol:"FRED:DFF",kind:"Taxa diária em %",fred:"DFF"},
@@ -78,7 +79,7 @@ export function MarketTerminal(){
   const interval=a.code.startsWith("US0")||a.code==="US10Y"?"D":"15";
   const config={autosize:true,symbol:a.symbol,interval,timezone:"America/Sao_Paulo",theme:"dark",backgroundColor:"#13171c",gridColor:"rgba(205,215,225,0.11)",style:"1",locale:"br",allow_symbol_change:false,hide_side_toolbar:false,hide_top_toolbar:false,withdateranges:true,details:false,calendar:false,save_image:false,support_host:"https://www.tradingview.com"};
   return <section className="market-terminal" aria-label="Terminal de gráficos de mercado">
-    <div className="market-terminal-head"><div><span className="market-overline">GFOX / TERMINAL</span><h2>{a.code} <span>{a.name}</span></h2></div><span className="market-kind">{a.kind}</span></div>
+    <div className="market-terminal-head"><div><span className="market-overline">GFOXTRADER / TERMINAL</span><h2>{a.code} <span>{a.name}</span></h2></div><span className="market-kind">{a.kind}</span></div>
     <div className="market-symbol-picker" role="group" aria-label="Selecionar ativo">
       {assets.map((item,i)=><button key={item.code} type="button" title={item.name} aria-pressed={selected===i} onClick={()=>setSelected(i)}>{item.code}</button>)}
     </div>
@@ -92,3 +93,4 @@ export function BrandRibbon(){
   const [paused,setPaused]=useState(false);
   return <div className="brand-ribbon"><div className="brand-ribbon-viewport"><div className={"brand-ribbon-track"+(paused?" paused":"")}><div className="brand-ribbon-group">{phrases.map(p=><span key={p}>{p}<i aria-hidden="true">✳</i></span>)}</div><div className="brand-ribbon-group" aria-hidden="true">{phrases.map(p=><span key={p}>{p}<i>✳</i></span>)}</div></div></div><button type="button" onClick={()=>setPaused(p=>!p)} aria-pressed={paused}>{paused?"Retomar":"Pausar"} movimento</button></div>;
 }
+

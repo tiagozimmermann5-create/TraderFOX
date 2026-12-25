@@ -1,5 +1,6 @@
 "use client";
 
+import Brand from "@/app/brand";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -32,7 +33,7 @@ export default function Login() {
   return (
     <main className="authwrap">
       <section className="authbox">
-        <a className="logo" href="/">G<span>FOX</span></a>
+        <Brand/>
         <h1>Entrar na plataforma</h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Entre com o e-mail e a senha usados no cadastro.</p>
         <form onSubmit={handleLogin}>
@@ -47,3 +48,4 @@ export default function Login() {
     </main>
   );
 }
+

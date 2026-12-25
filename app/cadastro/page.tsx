@@ -1,5 +1,6 @@
 "use client";
 
+import Brand from "@/app/brand";
 import Link from "next/link";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -49,7 +50,7 @@ export default function Cadastro() {
   return (
     <main className="authwrap">
       <section className="authbox">
-        <a className="logo" href="/">G<span>FOX</span></a>
+        <Brand/>
         <h1>Criar conta</h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Cadastre seus dados para solicitar acesso à plataforma.</p>
         <form onSubmit={handleSignup}>
@@ -65,3 +66,4 @@ export default function Cadastro() {
     </main>
   );
 }
+
