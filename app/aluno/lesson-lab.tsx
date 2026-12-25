@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 type Candle = {o:number; h:number; l:number; c:number};
 type Mode = "rsi" | "macd" | "williams";
 type Scenario = "alta" | "baixa" | "lateral";
-const GREEN="#40d9a3", RED="#ff8188", GOLD="#edc477", PURPLE="#baa8fa", MUTED="#bac9cd", GRID="#34484d";
+const GREEN="#40d9a3", RED="#ff8188", GOLD="#edc477", PURPLE="#baa8fa", MUTED="#c6d7eb", GRID="#263a52";
 const f=(v:number,d=2)=>v.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
 const css = `
 .gf-lab {border:1px solid #39635c;background:#101d21;border-radius:12px;padding:14px;margin:16px 0;color:#e9efec;overflow:hidden}
@@ -115,7 +115,7 @@ function IndicatorLab({mode}:{mode:Mode}) {
     <p>Escolha o cenário e acompanhe como o indicador reage ao fechamento de cada candle.</p>
     <div className="gf-controls">{(["alta","baixa","lateral"] as Scenario[]).map(s=><button type="button" key={s} aria-pressed={s===scenario} onClick={()=>{setScenario(s);r.reset()}}>{s==="lateral"?"Lateralização":s==="alta"?"Tendência de alta":"Tendência de baixa"}</button>)}</div>
     <svg viewBox="0 0 540 322" role="img" aria-label={"Candles sintéticos e "+title}>
-      <rect width="540" height="322" rx="8" fill="#0c171b"/>
+      <rect width="540" height="322" rx="8" fill="#0b1523"/>
       {[0,1,2,3,4].map(j=>{const v=max-(max-min)*j/4;return <g key={j}><line x1="40" x2="497" y1={yp(v)} y2={yp(v)} stroke={GRID} strokeDasharray="4 4"/><text x="36" y={yp(v)+4} fill={MUTED} fontSize="10" textAnchor="end">{f(v,1)}</text></g>})}
       {visible.map((a,i)=>{const color=a.c>=a.o?GREEN:RED;return <g key={i}><line x1={x(i)} x2={x(i)} y1={yp(a.h)} y2={yp(a.l)} stroke={color} strokeWidth="1.3"/><rect x={x(i)-2.7} y={Math.min(yp(a.o),yp(a.c))} width="5.4" height={Math.max(1.5,Math.abs(yp(a.o)-yp(a.c)))} fill={color}/></g>})}
       <line x1="40" x2="497" y1="180" y2="180" stroke={GRID}/>
@@ -143,12 +143,14 @@ function StructureLab(){
   const [s,setS]=useState<Scenario>("alta"),data=structures[s],r=useReplay(data.points.length,8);
   const x=(i:number)=>42+i*462/(data.points.length-1),y=(v:number)=>24+(119-v)/24*175;
   const coords=data.points.slice(0,r.step).map((v,i)=>x(i)+","+y(v)).join(" ");
+  const candles=data.points.map((c,i)=>({c,o:i?data.points[i-1]:c-.4,h:Math.max(c,i?data.points[i-1]:c-.4)+.45,l:Math.min(c,i?data.points[i-1]:c-.4)-.45}));
   return <section className="gf-lab"><style>{css}</style><h4>Máximas e mínimas — desenhe a estrutura</h4>
     <div className="gf-controls">{(["alta","baixa","lateral"] as Scenario[]).map(a=><button type="button" key={a} aria-pressed={s===a} onClick={()=>{setS(a);r.reset()}}>{a==="alta"?"Alta":a==="baixa"?"Baixa":"Lateral"}</button>)}</div>
     <svg viewBox="0 0 540 228" role="img" aria-label="Sequência de máximas e mínimas">
-      <rect width="540" height="228" rx="8" fill="#0c171b"/>{[100,105,110,115].map(v=><line key={v} x1="42" x2="505" y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray="4 5"/>)}
+      <rect width="540" height="228" rx="8" fill="#0b1523"/>{[100,105,110,115].map(v=><line key={v} x1="42" x2="505" y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray="4 5"/>)}
       {s==="lateral"&&[102,110].map(v=><line key={v} x1="42" x2="505" y1={y(v)} y2={y(v)} stroke={GOLD} strokeDasharray="5 4"/>)}
-      <polyline points={coords} fill="none" stroke={s==="alta"?GREEN:s==="baixa"?RED:GOLD} strokeWidth="3.1" strokeLinejoin="round"/>
+      {candles.slice(0,r.step).map((a,i)=>{const color=a.c>=a.o?GREEN:RED;return <g key={i}><line x1={x(i)} x2={x(i)} y1={y(a.h)} y2={y(a.l)} stroke={color} strokeWidth="1.6"/><rect x={x(i)-7} y={Math.min(y(a.o),y(a.c))} width="14" height={Math.max(2,Math.abs(y(a.o)-y(a.c)))} fill={color}/></g>})}
+      <polyline points={coords} fill="none" stroke={GOLD} strokeWidth="1.5" strokeDasharray="4 3" strokeLinejoin="round"/>
       {data.marks.filter(([i])=>i<r.step).map(([i,label])=><g key={i}><circle cx={x(i)} cy={y(data.points[i])} r="4.5" fill="#f0f1e9"/><text x={x(i)} y={y(data.points[i])+(i%2===1?-12:17)} fontSize="10.5" fontWeight="bold" textAnchor="middle" fill="#f0f1e9">{label}</text></g>)}
       <text x="270" y="219" textAnchor="middle" fill={MUTED} fontSize="11">Tempo e confirmação dos extremos →</text>
     </svg><ReplayControls r={r} total={data.points.length} label="Ponto da estrutura"/><p>{data.note}</p><p className="gf-note">Desenho hipotético. Um topo ou fundo só se confirma após movimento posterior.</p></section>;
@@ -170,7 +172,7 @@ function MacroLab(){
     <p><strong>Notícia hipotética:</strong> {c.actual}</p>
     <div className="gf-chain">{c.logic.map((a,i)=><span key={a}>{i+1}. {a}</span>)}</div>
     <svg viewBox="0 0 540 213" role="img" aria-label="Reação hipotética relativa de dólar, ouro, ações e volatilidade">
-      <rect width="540" height="213" rx="8" fill="#0c171b"/>
+      <rect width="540" height="213" rx="8" fill="#0b1523"/>
       {[-10,-5,0,5,10].map(v=><g key={v}><line x1="45" x2="498" y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray="4 4"/><text x="38" y={y(v)+3} fill={MUTED} fontSize="9" textAnchor="end">{v}%</text></g>)}
       <line x1={x(3)} x2={x(3)} y1="15" y2="190" stroke={GOLD} strokeDasharray="4 4"/><text x={x(3)} y="12" fill={GOLD} fontSize="10" textAnchor="middle">Notícia</text>
       {c.moves.map((v,i)=><polyline key={i} points={Array.from({length:r.step},(_,j)=>x(j)+","+y(v*factor(j))).join(" ")} stroke={colors[i]} strokeWidth="2.5" fill="none"/>)}
@@ -238,7 +240,7 @@ function CarryLab(){
  <label>Custo de financiamento da moeda A: {fund}%<input type="range" min={0} max={15} value={fund} onChange={e=>setFund(Number(e.target.value))}/></label>
  <label>Valorização / desvalorização de B em A: {fx}%<input type="range" min={-30} max={30} value={fx} onChange={e=>setFx(Number(e.target.value))}/></label>
  <div className="gf-readout"><div><span>Valor convertido de volta</span><strong>{f(received)}</strong></div><div><span>Dívida a quitar</span><strong>{f(owed)}</strong></div><div><span>Resultado em A</span><strong style={{color:result>=0?GREEN:RED}}>{f(result)}</strong></div></div>
- <svg viewBox="0 0 540 120" role="img" aria-label="Valor recebido comparado à dívida"><rect width="540" height="120" rx="8" fill="#0c171b"/>
+ <svg viewBox="0 0 540 120" role="img" aria-label="Valor recebido comparado à dívida"><rect width="540" height="120" rx="8" fill="#0b1523"/>
  <text x="10" y="36" fill={MUTED} fontSize="12">Recebido</text><rect x="90" y="19" width={received*2.4} height="23" rx="3" fill={GREEN}/><text x={95+received*2.4} y="36" fontSize="12" fill="#e9efec">{f(received)}</text>
  <text x="10" y="80" fill={MUTED} fontSize="12">Dívida</text><rect x="90" y="63" width={owed*2.4} height="23" rx="3" fill={GOLD}/><text x={95+owed*2.4} y="80" fontSize="12" fill="#e9efec">{f(owed)}</text></svg>
  <p>{result<0?"Nesse cenário, a perda cambial e os juros do financiamento superam os ganhos.":"Nesse cenário, o retorno convertido supera o custo de financiamento."}</p><p className="gf-note">Exemplo sem impostos, spreads, proteção cambial ou outros custos. Não é sugestão de investimento.</p><SourceLinks sources={[["BIS — carry trades e câmbio","https://www.bis.org/publications/bulletin-124-monetary-policy-transmission-exchange-rates-role-currency-carry-trades"],["BCB — câmbio e juros","https://www.bcb.gov.br/controleinflacao/transmissaopoliticamonetaria"]]}/></section>;
@@ -277,7 +279,7 @@ function MovingAverageLab(){
   return <section className="gf-lab"><style>{css}</style><h4>Médias móveis — 9, 14, 21, 50 e 200</h4><p>Compare a média exponencial (EMA), que dá mais peso aos preços recentes, com a aritmética (SMA), que dá o mesmo peso a cada período.</p>
   <div className="gf-controls">{(["EMA","SMA"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m}</button>)}</div>
   <div className="gf-controls">{periods.map((p,i)=><span key={p} style={{color:colors[i],fontSize:13,fontWeight:"bold"}}>{p===50?"⋯":"━"} {mode} {p}</span>)}</div>
-  <svg viewBox="0 0 550 207" role="img" aria-label={"Preço hipotético e médias "+mode}><rect width="550" height="207" rx="8" fill="#0b1518"/>{[0,1,2,3].map(i=><line key={i} x1="35" x2="520" y1={20+i*52.3} y2={20+i*52.3} stroke={GRID} strokeDasharray="3 4"/>)}
+  <svg viewBox="0 0 550 207" role="img" aria-label={"Preço hipotético e médias "+mode}><rect width="550" height="207" rx="8" fill="#0b1523"/>{[0,1,2,3].map(i=><line key={i} x1="35" x2="520" y1={20+i*52.3} y2={20+i*52.3} stroke={GRID} strokeDasharray="3 4"/>)}
   {view.slice(0,r.step).map((v,i)=>{const o=i?view[i-1]:v-.1,hi=Math.max(o,v)+.16,lo=Math.min(o,v)-.15,c=v>=o?GREEN:RED;return <g key={i}><line x1={x(i)} x2={x(i)} y1={y(hi)} y2={y(lo)} stroke={c}/><rect x={x(i)-2.1} y={Math.min(y(o),y(v))} width="4.2" height={Math.max(1,Math.abs(y(o)-y(v)))} fill={c}/></g>})}
   {moving.map((series,i)=><polyline key={periods[i]} points={series.slice(from,from+r.step).map((v,j)=>x(j)+","+y(v)).join(" ")} fill="none" stroke={colors[i]} strokeWidth={periods[i]===50?3.5:2} strokeDasharray={periods[i]===50?"2 6":undefined} strokeLinecap="round"/>)}
   <text x="275" y="197" textAnchor="middle" fill={MUTED} fontSize="12">Preço hipotético em sequência de períodos</text></svg>
@@ -300,7 +302,7 @@ function TrendlineLab(){
  const stage=r.step<7?"Primeiro pivô: ainda não há dois pontos para traçar a linha.":r.step<10?"Segundo pivô: duas mínimas ou máximas confirmadas formam uma linha de referência.":r.step<13?"Terceiro teste: observe a reação e o contexto; o toque não garante continuação.":"Rompimento da linha: reavalie a estrutura. Aguarde confirmação, pois romper uma linha não garante reversão.";
  return <section className="gf-lab"><style>{css}</style><h4>Price Action — LTA e LTB em movimento</h4><p>Alterne o cenário, avance vela por vela e observe a formação dos pivôs, o reteste e o rompimento da linha.</p>
  <div className="gf-controls"><button type="button" aria-pressed={direction==="alta"} onClick={()=>{setDirection("alta");r.reset()}}>LTA · Alta</button><button type="button" aria-pressed={direction==="baixa"} onClick={()=>{setDirection("baixa");r.reset()}}>LTB · Baixa</button></div>
- <svg viewBox="0 0 550 212" role="img" aria-label={name+" — gráfico fictício em replay"}><rect width="550" height="212" rx="8" fill="#0b1518"/>
+ <svg viewBox="0 0 550 212" role="img" aria-label={name+" — gráfico fictício em replay"}><rect width="550" height="212" rx="8" fill="#0b1523"/>
  {[100,105,110,115,120].map(v=><g key={v}><line x1="40" x2="526" y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray="4 4"/><text x="33" y={y(v)+4} textAnchor="end" fill={MUTED} fontSize="10">{v}</text></g>)}
  {r.step>=7&&<line x1={x(1)} x2={x(r.step-1)} y1={y(trend(1))} y2={y(trend(r.step-1))} stroke={GOLD} strokeWidth="2.5" strokeDasharray="7 4"/>}
  {data.slice(0,r.step).map((d,i)=><g key={i}><line x1={x(i)} x2={x(i)} y1={y(d.h)} y2={y(d.l)} stroke={d.c>=d.o?GREEN:RED} strokeWidth="2"/><rect x={x(i)-8} y={Math.min(y(d.o),y(d.c))} width="16" height={Math.max(2,Math.abs(y(d.o)-y(d.c)))} fill={d.c>=d.o?GREEN:RED} rx="1"/></g>)}
@@ -321,7 +323,7 @@ export function LessonLab({id,title="",moduleOrder}:{id:string;title?:string;mod
   if(id==="gf-v2-05-04")return <><MovingAverageLab/><ShipLab/></>;
   if(id==="gf-v2-04-01")return <PatternsLab/>;
   if(id==="gf-v2-04-06")return <MultiTimeLab/>;
-  if(id==="gf-v2-04-12")return <SmartMoneyLab/>;
+  if(id==="gf-v2-04-12"||/smart money|liquidez|sweep|choch|fair value gap|\bfvg\b|supply zone|demand zone/.test(t))return <SmartMoneyLab/>;
   if(id==="gf-v2-04-13")return <StructureWorkshop initial={pattern??0}/>;
   if(econFlows[id])return <FlowLab id={id}/>;
   if(id==="gf-v2-06-20")return <CarryLab/>;
