@@ -15,27 +15,7 @@ function useReplay(total:number,initial:number){
  return {n,play,setN,setPlay,toggle:()=>{if(play)setPlay(false);else{if(n===total)setN(1);setPlay(true)}}};
 }
 function Replay({r,total}:{r:ReturnType<typeof useReplay>;total:number}){return <div className="workshop-controls"><button onClick={r.toggle}>{r.play?"Pausar":r.n===total?"Animar novamente":"Animar"}</button><button onClick={()=>{r.setPlay(false);r.setN(Math.max(1,r.n-1))}} disabled={r.n===1}>− vela</button><button onClick={()=>{r.setPlay(false);r.setN(Math.min(total,r.n+1))}} disabled={r.n===total}>+ vela</button><span>{r.n}/{total} velas</span></div>}
-const cases=[
- {name:"Anatomia: alta",vals:[{o:35,c:68,h:86,l:12}],detail:"Abertura embaixo do corpo e fechamento acima. Pavios mostram máxima e mínima, não necessariamente ordens institucionais."},
- {name:"Anatomia: baixa",vals:[{o:68,c:35,h:86,l:12}],detail:"Abertura no topo do corpo, fechamento embaixo. O corpo indica deslocamento líquido; os pavios mostram extremos."},
- {name:"Martelo",vals:[{o:85,c:75,h:89,l:64},{o:74,c:60,h:78,l:55},{o:59,c:65,h:69,l:29}],detail:"Depois de queda, corpo pequeno perto da máxima e pavio inferior longo: possível rejeição. Aguarde confirmação da estrutura."},
- {name:"Estrela cadente",vals:[{o:32,c:46,h:50,l:28},{o:46,c:63,h:66,l:42},{o:65,c:59,h:95,l:55}],detail:"Depois de alta, corpo pequeno perto da mínima e pavio superior longo: possível rejeição. Não é venda automática."},
- {name:"Engolfo de alta",vals:[{o:82,c:70,h:86,l:66},{o:69,c:53,h:74,l:50},{o:48,c:76,h:80,l:44}],detail:"O corpo comprador engloba o corpo vendedor anterior. Observe a zona de demanda e a continuação."},
- {name:"Engolfo de baixa",vals:[{o:35,c:47,h:49,l:29},{o:47,c:65,h:70,l:42},{o:70,c:42,h:75,l:38}],detail:"O corpo vendedor engloba o corpo comprador anterior. Observe a zona de oferta e a continuação."},
- {name:"Doji",vals:[{o:38,c:65,h:72,l:32},{o:58,c:59,h:90,l:24}],detail:"Abertura e fechamento quase iguais. Indecisão ou equilíbrio temporário; o contexto define sua utilidade."},
- {name:"Pin bar",vals:[{o:75,c:60,h:79,l:55},{o:59,c:65,h:70,l:18}],detail:"Pavio longo e corpo pequeno sinalizam rejeição de um extremo. Pode falhar, especialmente contra o contexto maior."}
-];
-export function PatternsLab(){
- const [idx,setIdx]=useState(0);const item=cases[idx],y=(v:number)=>195-v*1.7;
- const single=item.vals.length===1,v=item.vals[0],amp=y(v.l)-y(v.h),total=single?3:item.vals.length;
- const r=useReplay(total,total);
- const stageName=single?(r.n===1?"Abertura":r.n===2?"Máxima e mínima":"Fechamento e corpo"):"Vela "+r.n+" de "+total;
- return <section className="market-workshop"><h4>Pavios e padrões de candles</h4><div className="workshop-controls">{cases.map((p,i)=><button key={p.name} aria-pressed={idx===i} onClick={()=>{setIdx(i);r.setPlay(false);r.setN(p.vals.length===1?3:p.vals.length)}}>{p.name}</button>)}</div>
- <svg viewBox="0 0 550 230" role="img" aria-label={item.name+" com candles e pavios"}><rect width="550" height="230" rx="10" fill="#0b1523"/>{[30,50,70,90].map(i=><line x1="25" x2="525" y1={y(i)} y2={y(i)} stroke="#233850" strokeDasharray="4 5" key={i}/>)}
- {single&&r.n<3?<g><line x1="192" x2="258" y1={y(v.o)} y2={y(v.o)} stroke="#f1f4f6" strokeWidth="3"/>{r.n===2&&<line x1="225" x2="225" y1={y(v.h)} y2={y(v.l)} stroke={v.c>=v.o?"#36d5a2":"#f56c76"} strokeWidth="3"/>}</g>:item.vals.slice(0,single?1:r.n).map((x,i)=><Candle key={i} v={x} x={single?225:100+i*145} y={y} w={single?65:44}/>)}
- {single?<>{[[v.h,"H · Máxima"],[v.o,"O · Abertura"],[v.c,"C · Fechamento"],[v.l,"L · Mínima"]].filter(([,label])=>r.n===3||r.n===2&&label!=="C · Fechamento"||label==="O · Abertura").map(([price,label])=><g key={label}><line x1="260" x2="350" y1={y(Number(price))} y2={y(Number(price))} stroke="#a5bbd2" strokeDasharray="3 4"/><text x="356" y={y(Number(price))+4} fill="#d9e6f6" fontSize="12">{label}</text></g>)}{r.n>=2&&<><text x="18" y={y(v.h)+16} fill="#c5d9e9" fontSize="12">Pavio superior</text><line x1="120" x2="225" y1={y(v.h)+12} y2={y(v.h)+12} stroke="#e4bb70"/><text x="18" y={y(v.l)-9} fill="#c5d9e9" fontSize="12">Pavio inferior</text><line x1="120" x2="225" y1={y(v.l)-13} y2={y(v.l)-13} stroke="#e4bb70"/></>}{r.n===3&&<text x="20" y={y(v.h)+amp/2} fill="#e4bb70" fontSize="13">Corpo</text>}</>:<><g>{r.n===total&&(()=>{const last=item.vals.at(-1)!,px=100+(item.vals.length-1)*145,top=y(last.h);return <><line x1={px} x2={px} y1={top} y2={Math.max(12,top-15)} stroke="#c5d9e9"/><text x={px} y={Math.max(10,top-19)} textAnchor="middle" fontWeight="bold" fill="#dce9f6" fontSize="12" stroke="#0b1523" strokeWidth="3" paintOrder="stroke">{item.name}</text></>})()}</g><text x="275" y="213" fill="#c6d2e3" textAnchor="middle" fontSize="13">Formação hipotética · observe o contexto anterior</text></>}
- </svg><div className="workshop-controls"><button type="button" onClick={r.toggle}>{r.play?"Pausar":"▶ Animar formação"}</button><button type="button" onClick={()=>{r.setPlay(false);r.setN(Math.max(1,r.n-1))}} disabled={r.n===1}>Anterior</button><button type="button" onClick={()=>{r.setPlay(false);r.setN(Math.min(total,r.n+1))}} disabled={r.n===total}>Avançar</button><span role="status">{stageName}</span></div><p><strong>{item.name}:</strong> {item.detail}</p>{single&&<p className="gf-note">A animação mostra os componentes do candle, não a ordem real em que os extremos aconteceram.</p>}</section>
-}
+export {PatternsLab} from "./candle-patterns";
 const basePrice=(i:number,down:boolean)=>100+(down?-1:1)*(i*.00010+5*Math.sin(i/18500)+1.7*Math.sin(i/350)+.65*Math.sin(i/39)+.10*Math.sin(i/2.7));
 // All timeframes aggregate an identical, deterministic synthetic minute series.
 function buildFrames(down:boolean){

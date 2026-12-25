@@ -4,7 +4,8 @@ import {createClient} from "@/lib/supabase/server";
 import Brand from "../brand";
 import LogoutButton from "./logout-button";
 import {MarketTape,MarketTerminal} from "../market-terminal";
-import {CourseLesson,CourseModule} from "./course-disclosure";
+import CourseNavigator from "./course-navigator";
+import AccessNotifier from "./access-notifier";
 import {LessonLab} from "./lesson-lab";
 import LessonAudio from "./lesson-audio";
 import {Replay,LotCalculator} from "./structure-replay";
@@ -35,15 +36,11 @@ function LessonContent({l}:{l:Lesson}){
   <details className="gt-exercise"><summary>Teste de compreensão: {l.question}</summary><p>{l.answer}</p></details>
  </div>
 }
-function Course({lessons,completed,userId}:{lessons:Lesson[];completed:Set<string>;userId:string}){
- const modules=[...new Set(lessons.map(l=>l.module_order))];
- return <div className="gt-modules">{modules.map(m=>{const list=lessons.filter(l=>l.module_order===m);return <CourseModule key={m} title={list[0].module_title} count={list.length} done={list.filter(l=>completed.has(l.id)).length} initialOpen={modules.length===1}>{list.map(l=><CourseLesson key={l.id} id={l.id} title={l.title} completed={completed.has(l.id)} userId={userId}><LessonContent l={l}/></CourseLesson>)}</CourseModule>})}</div>
-}
-export default async function Aluno({searchParams}:{searchParams:Promise<{view?:string;track?:string}>}){
- const {view,track}=await searchParams;const supabase=await createClient();
+export default async function Aluno({searchParams}:{searchParams:Promise<{view?:string;track?:string;lesson?:string}>}){
+ const {view,track,lesson}=await searchParams;const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/login");
- const {data:profile,error}=await supabase.from("profiles").select("full_name,access_granted,role").eq("id",user.id).maybeSingle();
- if(error||!profile||!profile.access_granted)return <main className="authwrap"><section className="authbox"><Brand/><h1>{!profile?"Cadastro em análise":"Aguardando liberação"}</h1><p>O acesso às aulas depende da confirmação da aquisição da mentoria e da autorização pelo administrador.</p>{profile?.role==="admin"&&<Link className="gt-button" href="/admin">Painel administrativo</Link>}<div className="gt-actions"><Link href="/">Voltar ao site</Link><LogoutButton/></div></section></main>;
+ const {data:profile,error}=await supabase.from("profiles").select("full_name,access_granted,role,access_review_status").eq("id",user.id).maybeSingle();
+ if(error||!profile||!profile.access_granted)return <main className="authwrap"><section className="authbox"><Brand/><h1>{!profile?"Cadastro em análise":profile.access_review_status==="refused"?"Acesso não autorizado":"Aguardando liberação"}</h1><p>O acesso às aulas depende da confirmação da aquisição da mentoria e da autorização pelo administrador.</p>{profile?.role==="student"&&profile.access_review_status==="pending"&&<AccessNotifier/>}{profile?.access_review_status==="refused"&&<p>O pedido foi recusado. Entre em contato com o administrador caso precise solicitar revisão.</p>}{profile?.role==="admin"&&<Link className="gt-button" href="/admin">Painel administrativo</Link>}<div className="gt-actions"><Link href="/">Voltar ao site</Link><LogoutButton/></div></section></main>;
  const {data,error:courseError}=await supabase.from("gainfox_technical_lessons_v2").select("id,module_order,lesson_order,module_title,title,summary,method,example,question,answer").like("id","gt-%").order("module_order").order("lesson_order");
  const lessons=(data??[]) as Lesson[];
  const {data:progress,error:progressError}=await supabase.from("gainfox_lesson_progress").select("lesson_id,completed_at").eq("student_id",user.id);
@@ -51,13 +48,13 @@ export default async function Aluno({searchParams}:{searchParams:Promise<{view?:
  const ready=!courseError&&!progressError&&lessons.length===expected&&done===expected;const name=profile.full_name||"Aluno";
  const latest=ready?(progress??[]).filter(p=>completed.has(p.lesson_id)).map(p=>p.completed_at).sort().at(-1):undefined;
  const nav=[{label:"Visão geral",href:"/aluno",active:!view||view==="mercado"},{label:"Minhas aulas",href:"/aluno?view=curso",active:["curso","avancado","certificado","progresso"].includes(view??"")},{label:"Indicadores",href:"/aluno?view=indicadores",active:view==="indicadores"}];
- const indicator=view==="indicadores"||track==="indicadores";const advanced=view==="avancado";
+ const indicator=view==="indicadores"||track==="indicadores";const advanced=view==="avancado";const startId=lesson||(indicator?"gt-rsi":advanced?"gt-larry":undefined);
  const showCourse=view==="curso"||view==="indicadores"||advanced;
  return <main className="gt-student"><header className="gt-student-header"><Brand href="/aluno"/><nav aria-label="Áreas do aluno">{nav.map(n=><Link href={n.href} className={n.active?"active":""} key={n.href}>{n.label}</Link>)}</nav><div className="gt-student-tools">{profile.role==="admin"&&<Link href="/admin">Admin</Link>}<LogoutButton/></div></header>
  <div className="gt-dashboard">
  {courseError&&<p className="notice" role="alert">Não foi possível carregar as aulas. Tente novamente.</p>}{progressError&&<p className="notice" role="alert">Não foi possível consultar seu progresso. Atualize a página.</p>}
- {showCourse?<><div className="gt-dash-heading"><div><span className="gt-kicker">Gfoxtrader Academy</span><h1>{indicator?"Indicadores técnicos":advanced?"Aulas avançadas":"Minhas aulas"}</h1></div><div className="gt-progress-mini"><strong>{done} de {expected} concluídas</strong><progress value={done} max={expected}/></div></div><div className="gt-tabs"><Link className={!indicator&&!advanced?"active":""} href="/aluno?view=curso">Formação principal</Link><Link className={indicator?"active":""} href="/aluno?view=indicadores">Indicadores</Link><Link className={advanced?"active":""} href="/aluno?view=avancado">Aulas avançadas</Link><Link href="/aluno?view=certificado">Certificado e relatório</Link></div>
- <Course lessons={lessons.filter(l=>indicator?l.module_order===24:advanced?l.module_order===25:l.module_order>=21&&l.module_order<=23)} completed={completed} userId={user.id}/>
+ {showCourse?<><div className="gt-dash-heading"><div><span className="gt-kicker">Gfoxtrader Academy</span><h1>Minhas aulas</h1></div><div className="gt-progress-mini"><strong>{done} de {expected} concluídas</strong><progress value={done} max={expected}/></div></div><div className="gt-actions" style={{marginBottom:16}}><Link href="/aluno?view=certificado" className="gt-button gt-secondary">Certificado e relatório</Link></div>
+ <CourseNavigator key={startId||"all"} startId={startId} showCertificate={!indicator} items={(indicator?lessons.filter(l=>["gt-rsi","gt-williams","gt-macd","gt-ema"].includes(l.id)):lessons).map(l=>({id:l.id,title:l.title,module:l.module_title,content:<LessonContent key={l.id} l={l}/>}))} completedIds={[...completed]} userId={user.id}/>
  <p className="gt-note">Exemplos são educacionais e hipotéticos, não recomendações. Não existe garantia de lucro. Treine em ambiente demo.</p></>:
  view==="certificado"||view==="progresso"?<><div className="gt-dash-heading"><div><span className="gt-kicker">Formação</span><h1>Certificado e relatório</h1></div><Link className="gt-button gt-secondary" href="/aluno?view=curso">Voltar às aulas</Link></div><CompletionDocument student={name} done={done} total={expected} ready={ready} date={latest} modules={[21,22,23,24,25].map(m=>({title:lessons.find(l=>l.module_order===m)?.module_title??"Módulo",done:lessons.filter(l=>l.module_order===m&&completed.has(l.id)).length,total:lessons.filter(l=>l.module_order===m).length}))}/></>:
  <><div className="gt-dash-heading"><div><span className="gt-kicker">Visão geral</span><h1>Olá, {name}.</h1><p>Estude o contexto. Gerencie o risco. Execute com disciplina.</p></div><Link className="gt-button" href="/aluno?view=curso">Continuar formação ↗</Link></div>

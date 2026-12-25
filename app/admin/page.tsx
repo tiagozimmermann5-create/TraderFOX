@@ -32,6 +32,7 @@ export default async function AdminPage() {
         <h1>Alunos e acessos</h1>
         <p>Olá, {profile.full_name || user.email}. Consulte os cadastros e libere o acesso dos alunos após confirmar o pagamento.</p>
       </section>
+      <div className="notice" style={{marginBottom:16}}>{process.env.RESEND_API_KEY&&process.env.APPROVAL_FROM_EMAIL&&process.env.ADMIN_APPROVAL_EMAIL?"Avisos de cadastro por e-mail configurados.":"Avisos por e-mail: aguardando conexão com o serviço de envio. Os pedidos já podem ser aprovados ou recusados neste painel."}</div>
       <StudentsTable />
     </main>
   );

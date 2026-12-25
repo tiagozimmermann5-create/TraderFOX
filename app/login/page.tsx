@@ -21,7 +21,8 @@ export default function Login() {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      router.replace("/aluno");
+      const next=new URLSearchParams(window.location.search).get("next");
+      router.replace(next?.startsWith("/admin/autorizar?")&&!next.includes("\\")?next:"/aluno");
       router.refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível entrar. Confira seus dados.");

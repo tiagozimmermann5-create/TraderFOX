@@ -9,20 +9,19 @@ type Student = {
   email: string | null;
   access_granted: boolean;
   created_at: string;
+  review_status: string;
 };
 
 export default function StudentsTable() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const loadStudents = useCallback(async () => {
     setLoading(true);
     setError("");
     const supabase = createClient();
-    const { data, error: rpcError } = await supabase.rpc("admin_list_students");
+    const { data, error: rpcError } = await supabase.rpc("admin_approval_students");
     if (rpcError) {
       setError("Não foi possível carregar os alunos. Verifique se o SQL administrativo foi executado no Supabase e se sua conta está como administradora.");
       setStudents([]);
@@ -35,27 +34,6 @@ export default function StudentsTable() {
   useEffect(() => {
     void loadStudents();
   }, [loadStudents]);
-
-  async function grantAccess(student: Student) {
-    const confirmed = window.confirm(`Confirmou o pagamento de ${student.full_name || student.email}? Deseja liberar todos os módulos?`);
-    if (!confirmed) return;
-
-    setBusyId(student.id);
-    setMessage("");
-    setError("");
-    const supabase = createClient();
-    const { error: grantError } = await supabase.rpc("admin_grant_access", {
-      target_user_id: student.id,
-    });
-
-    if (grantError) {
-      setError("Não foi possível liberar o acesso. Confirme se sua conta é administradora.");
-    } else {
-      setMessage(`Acesso liberado para ${student.full_name || student.email}.`);
-      await loadStudents();
-    }
-    setBusyId(null);
-  }
 
   return (
     <section className="admin-panel">
@@ -70,7 +48,6 @@ export default function StudentsTable() {
         </button>
       </div>
 
-      {message && <div className="notice admin-message">{message}</div>}
       {error && <div className="admin-error">{error}</div>}
 
       {loading ? (
@@ -87,14 +64,12 @@ export default function StudentsTable() {
                   <td>{student.full_name || "Nome não informado"}</td>
                   <td>{student.email || "—"}</td>
                   <td>{new Date(student.created_at).toLocaleDateString("pt-BR")}</td>
-                  <td><span className={student.access_granted ? "status-pill active" : "status-pill pending"}>{student.access_granted ? "Liberado" : "Pendente"}</span></td>
+                  <td><span className={student.access_granted ? "status-pill active" : "status-pill pending"}>{student.access_granted ? "Liberado" : student.review_status==="refused"?"Recusado":"Pendente"}</span></td>
                   <td>
                     {student.access_granted ? (
                       <span className="admin-done">Acesso ativo</span>
                     ) : (
-                      <button className="btn grant-btn" onClick={() => void grantAccess(student)} disabled={busyId !== null}>
-                        {busyId === student.id ? "Liberando..." : "Liberar acesso"}
-                      </button>
+                      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><a className="btn grant-btn" href={"/admin/autorizar?student="+student.id+"&decision=approve"}>Sim · Autorizar</a>{student.review_status!=="refused"&&<a className="btn secondary" href={"/admin/autorizar?student="+student.id+"&decision=deny"}>Não · Recusar</a>}</div>
                     )}
                   </td>
                 </tr>
