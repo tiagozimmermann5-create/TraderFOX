@@ -2,9 +2,9 @@
 import {useState,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
-export function CourseModule({title,count,children}:{title:string;count:number;children:ReactNode}){
- const [open,setOpen]=useState(false);
- return <details className="gf-module" onToggle={e=>setOpen(e.currentTarget.open)}><summary><span>{title}</span><small>{count} aulas</small></summary>{open&&children}</details>
+export function CourseModule({title,count,done,initialOpen=false,children}:{title:string;count:number;done:number;initialOpen?:boolean;children:ReactNode}){
+ const [open,setOpen]=useState(initialOpen);
+ return <details open={open} className="gf-module" onToggle={e=>setOpen(e.currentTarget.open)}><summary><span>{title}</span><small>{done}/{count} concluídas</small></summary>{open&&children}</details>
 }
 export function CourseLesson({title,id,userId,completed,children}:{title:string;id:string;userId:string;completed:boolean;children:ReactNode}){
  const [open,setOpen]=useState(false),[done,setDone]=useState(completed),[busy,setBusy]=useState(false),[error,setError]=useState("");

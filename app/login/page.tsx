@@ -32,7 +32,7 @@ export default function Login() {
   return (
     <main className="authwrap">
       <section className="authbox">
-        <a className="logo" href="/">GAIN<span>FOX</span></a>
+        <a className="logo" href="/">G<span>FOX</span></a>
         <h1>Entrar na plataforma</h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Entre com o e-mail e a senha usados no cadastro.</p>
         <form onSubmit={handleLogin}>

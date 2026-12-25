@@ -53,8 +53,8 @@ function YieldChart({id,name,points,loading}:{id:string;name:string;points:RateP
  const x=(i:number)=>48+(points.length===1?0:i/(points.length-1))*520,y=(v:number)=>28+(high-v)/(high-low)*178;
  const line=points.map((p,i)=>x(i)+","+y(p.value)).join(" ");
  return <section className="rate-chart"><div className="rate-chart-title"><div><small>{name} · % ao ano</small><strong>{rateFormat(last.value)}</strong></div><div><small>Última observação</small><strong>{shortDate(last.date)}</strong></div></div><svg viewBox="0 0 600 244" role="img" aria-label={"Histórico diário de "+name+" em porcentagem"}>
- {[0,1,2,3,4].map(i=>{const v=low+(high-low)*i/4;return <g key={i}><line x1="48" x2="568" y1={y(v)} y2={y(v)} stroke="#3b506e" strokeDasharray="4 4"/><text x="40" y={y(v)+4} fontSize="11" textAnchor="end" fill="#c2cfdf">{v.toFixed(2)}%</text></g>})}
- <polyline points={line} fill="none" stroke="#e4bb70" strokeWidth="2.8" strokeLinejoin="round"/><circle cx={x(points.length-1)} cy={y(last.value)} r="4.5" fill="#e4bb70"/>
+ {[0,1,2,3,4].map(i=>{const v=low+(high-low)*i/4;return <g key={i}><line x1="48" x2="568" y1={y(v)} y2={y(v)} stroke="#41474f" strokeDasharray="4 4"/><text x="40" y={y(v)+4} fontSize="11" textAnchor="end" fill="#c2cfdf">{v.toFixed(2)}%</text></g>})}
+ <polyline points={line} fill="none" stroke="#dbe5ef" strokeWidth="2.8" strokeLinejoin="round"/><circle cx={x(points.length-1)} cy={y(last.value)} r="4.5" fill="#dbe5ef"/>
  <text x="48" y="229" fontSize="11" fill="#b4c4d8">{shortDate(points[0].date)}</text><text x="568" y="229" textAnchor="end" fontSize="11" fill="#b4c4d8">{shortDate(last.date)}</text></svg>
  <a href={"https://fred.stlouisfed.org/series/"+id} target="_blank" rel="noopener noreferrer">Fonte: FRED / Federal Reserve · dados diários publicados</a></section>;
 }
@@ -76,7 +76,7 @@ export function MarketTerminal(){
   const rates=useRates();
   const fredId="fred" in a?a.fred:null;
   const interval=a.code.startsWith("US0")||a.code==="US10Y"?"D":"15";
-  const config={autosize:true,symbol:a.symbol,interval,timezone:"America/Sao_Paulo",theme:"dark",backgroundColor:"#101927",gridColor:"rgba(120,150,190,0.12)",style:"1",locale:"br",allow_symbol_change:false,hide_side_toolbar:false,hide_top_toolbar:false,withdateranges:true,details:false,calendar:false,save_image:false,support_host:"https://www.tradingview.com"};
+  const config={autosize:true,symbol:a.symbol,interval,timezone:"America/Sao_Paulo",theme:"dark",backgroundColor:"#13171c",gridColor:"rgba(205,215,225,0.11)",style:"1",locale:"br",allow_symbol_change:false,hide_side_toolbar:false,hide_top_toolbar:false,withdateranges:true,details:false,calendar:false,save_image:false,support_host:"https://www.tradingview.com"};
   return <section className="market-terminal" aria-label="Terminal de gráficos de mercado">
     <div className="market-terminal-head"><div><span className="market-overline">GFOX / TERMINAL</span><h2>{a.code} <span>{a.name}</span></h2></div><span className="market-kind">{a.kind}</span></div>
     <div className="market-symbol-picker" role="group" aria-label="Selecionar ativo">

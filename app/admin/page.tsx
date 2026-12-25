@@ -20,7 +20,7 @@ export default async function AdminPage() {
   return (
     <main className="admin-shell">
       <header className="admin-header">
-        <a className="logo" href="/">GAIN<span>FOX</span></a>
+        <a className="logo" href="/">G<span>FOX</span></a>
         <div className="admin-header-right">
           <span className="admin-label">PAINEL ADMINISTRATIVO</span>
           <LogoutButton />

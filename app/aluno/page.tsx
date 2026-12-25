@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "./logout-button";
 import { MarketTape, MarketTerminal } from "../market-terminal";
-import { ChartReplay, LessonLab } from "./lesson-lab";
+import { LessonLab } from "./lesson-lab";
+import LessonFigure from "./lesson-figure";
 import { CourseModule, CourseLesson, LessonSections } from "./course-disclosure";
 import AcademyMenu from "../academy-menu";
-import {MarketChart} from "./market-replay-chart";
+
 
 type Series = {name:string; values:number[]; color:string};
 type MarketZone = {start:number;end:number;low:number;high:number;label:string;detail:string;color:string};
@@ -76,49 +77,8 @@ const styles=`
 `;
 
 
-function Chart({g}:{g:Graph}) {
-  if(g.kind==="market")return <MarketChart g={g}/>;
-  if(g.kind==="sessions"){
-    const rows=[{name:"Sydney",spans:[[0,3],[18,24]],color:"#76a6bc"},{name:"Tóquio",spans:[[0,6],[21,24]],color:"#a9a0f4"},{name:"Londres",spans:[[5,14]],color:"#3dd6a2"},{name:"Nova York",spans:[[10,19]],color:"#e7ba65"},{name:"Bolsa EUA",spans:[[11.5,18]],color:"#b8e5f3"}];
-    const xx=(h:number)=>120+h/24*400;
-    return <figure className="gf-chart"><figcaption>{g.title}</figcaption><svg viewBox="0 0 550 245" role="img" aria-label={g.title}>
-      <rect width="550" height="245" rx="8" fill={chartBg}/>
-      {[0,6,12,18,24].map(h=><g key={h}><line x1={xx(h)} y1="26" x2={xx(h)} y2="215" stroke={grid}/><text x={xx(h)} y="16" textAnchor="middle" fontSize="13" fill={ink}>{h}h</text></g>)}
-      {rows.map((r,i)=><g key={r.name}><text x="8" y={47+i*39} fill="#e9efec" fontSize="14">{r.name}</text>{r.spans.map(([a,b],j)=><rect key={j} x={xx(a)} y={32+i*39} width={xx(b)-xx(a)} height="22" rx="5" fill={r.color}/>)}</g>)}
-      <text x="320" y="237" fontSize="12" fill={ink} textAnchor="middle">Horário de Brasília (UTC−3)</text>
-    </svg><small>{g.note}</small></figure>;
-  }
-  if(g.kind==="bars"){
-    const values=g.values??[], names=(g.labels??[]) as string[], maximum=Math.max(...values,1);
-    return <figure className="gf-chart"><figcaption>{g.title}</figcaption><svg viewBox={`0 0 550 ${values.length*37+25}`} role="img" aria-label={g.title}>
-      {values.map((v,i)=><g key={i}><text x="8" y={26+i*37} fill="#e9efec" fontSize="14">{names[i]}</text><rect x="105" y={9+i*37} width={360*v/maximum} height="23" rx="4" fill="#3dd6a2"/><text x={112+360*v/maximum} y={26+i*37} fill="#e9efec" fontSize="13">{v.toLocaleString("pt-BR")}{g.suffix}</text></g>)}
-    </svg><small>{g.note}</small></figure>;
-  }
-  const series=g.series??[], candles=g.candles??[], levels=g.levels??[];
-  const histogram=g.kind==="macd"&&series.length>=2?series[0].values.map((v,i)=>v-series[1].values[i]):[];
-  const vals=[...series.flatMap(s=>s.values),...candles.flat(),...levels.map(l=>l[0]),...histogram];
-  if(!vals.length)return null;
-  const baseLow=Math.min(...vals),baseHigh=Math.max(...vals);
-  const pad=(baseHigh-baseLow)>0?(baseHigh-baseLow)*0.12:(Math.abs(baseLow)*0.02||1);
-  const low=g.min??baseLow-pad;
-  const high=g.max??baseHigh+pad;
-  const count=Math.max(candles.length,...series.map(s=>s.values.length),2);
-  const x=(i:number)=>50+i*385/(count-1), y=(v:number)=>20+(high-v)/(high-low||1)*175;
-  const marks=Array.isArray(g.labels)&&Array.isArray(g.labels[0])?g.labels as [number,string][]:[];
-  return <figure className="gf-chart"><figcaption>{g.title}</figcaption>
-    {series.length>0&&<div className="gf-legend">{series.map(s=><span key={s.name}><i style={{background:s.color}}/>{s.name}</span>)}{histogram.length>0&&<span><i style={{background:"#7295a0"}}/>Histograma</span>}</div>}
-    <svg viewBox="0 0 550 228" role="img" aria-label={g.title}><rect width="550" height="228" rx="8" fill={chartBg}/>
-      {[0,1,2,3,4].map(i=>{const v=high-(high-low)*i/4;return <g key={i}><line x1="50" x2="435" y1={y(v)} y2={y(v)} stroke={grid} strokeDasharray="3 5"/><text x="44" y={y(v)+4} textAnchor="end" fontSize="11" fill={ink}>{v.toLocaleString("pt-BR",{minimumFractionDigits:g.decimals??0,maximumFractionDigits:g.decimals??1})}</text></g>})}
-      {levels.map(([v,name],i)=><g key={i}><line x1="50" x2="435" y1={y(v)} y2={y(v)} stroke="#e7ba65" strokeDasharray="6 4"/><text x="442" y={Math.max(12,Math.min(205,y(v)+4))} fill="#e7ba65" fontSize="11">{name}</text></g>)}
-      {histogram.map((v,i)=><rect key={i} x={x(i)-9} y={Math.min(y(0),y(v))} width="18" height={Math.max(1,Math.abs(y(v)-y(0)))} fill={v>=0?"#3d8171":"#a05c62"}/>)}
-      {series.map(s=><polyline key={s.name} points={s.values.map((v,i)=>`${x(i)},${y(v)}`).join(" ")} stroke={s.color} strokeWidth="2.8" fill="none" strokeLinejoin="round" strokeLinecap="round"/>)}
-      {candles.map(([o,h,l,c],i)=>{const color=c>=o?"#3dd6a2":"#fa777d";return <g key={i}><line x1={x(i)} x2={x(i)} y1={y(h)} y2={y(l)} stroke={color} strokeWidth="2"/><rect x={x(i)-12} y={Math.min(y(o),y(c))} width="24" height={Math.max(2,Math.abs(y(o)-y(c)))} fill={color} rx="2"/></g>})}
-      {marks.map(([i,label])=>{const v=series[0]?.values[i];if(v===undefined)return null;return <g key={i}><circle cx={x(i)} cy={y(v)} r="4" fill="#f2f4ec"/><text x={x(i)} y={Math.max(12,y(v)-10)} fill="#f2f4ec" textAnchor="middle" fontSize="12" fontWeight="bold">{label}</text></g>})}
-      <text x="240" y="218" fill={ink} textAnchor="middle" fontSize="12">Sequência de períodos →</text>
-    </svg><small>{g.note}</small></figure>;
-}
 
-function Course({lessons,audioIds,completed,userId,track}:{lessons:Lesson[];audioIds:Set<string>;completed:Set<string>;userId:string;track?:string}) {
+function Course({lessons,audioIds,completed,userId,track,q=""}:{lessons:Lesson[];audioIds:Set<string>;completed:Set<string>;userId:string;track?:string;q?:string}) {
   const groups=Array.from(new Set(lessons.map(l=>l.module_order)));
   const tracks=[
     {id:"capital",title:"Gestão de Ativos e Capital",description:"Ativos internacionais, dimensionamento, risco e preservação de capital.",modules:[2,7]},
@@ -133,20 +93,26 @@ function Course({lessons,audioIds,completed,userId,track}:{lessons:Lesson[];audi
   if(other.length)tracks.push({id:"outros",title:"Conteúdo complementar",description:"Outros módulos da plataforma.",modules:other});
   const shown=tracks.filter(t=>lessons.some(l=>t.modules.includes(l.module_order)));
   const selected=shown.find(t=>t.id===track);
-  if(!selected)return <section className="track-browser"><p className="gf-sub">Escolha sua trilha para abrir os módulos em uma nova tela.</p><div className="track-browser-grid">{shown.map(t=><Link href={"/aluno?view=curso&track="+t.id} key={t.id} className="academy-track-card"><h3>{t.title}</h3><p>{t.description}</p><span>{lessons.filter(l=>t.modules.includes(l.module_order)).length} aulas · Abrir trilha →</span></Link>)}</div></section>;
+  if(!selected)return <section className="track-browser"><p className="gf-sub">Escolha sua trilha para abrir os módulos em uma nova tela.</p><div className="track-browser-grid">{shown.map(t=><Link href={"/aluno?view=curso&track="+t.id} key={t.id} className="academy-track-card"><h3>{t.title}</h3><p>{t.description}</p><span>{lessons.filter(l=>t.modules.includes(l.module_order)&&completed.has(l.id)).length} de {lessons.filter(l=>t.modules.includes(l.module_order)).length} aulas concluídas · Abrir trilha →</span></Link>)}</div></section>;
+  const trackLessons=lessons.filter(l=>selected.modules.includes(l.module_order));
+  const normalize=(value:string)=>value.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const term=normalize(q.trim()).slice(0,120);
+  const filtered=term?trackLessons.filter(l=>normalize(l.title+" "+l.module_title).includes(term)):trackLessons;
+  const trackDone=trackLessons.filter(l=>completed.has(l.id)).length;
   return <div>
     <Link href="/aluno?view=curso" className="track-back">← Todas as trilhas</Link>
-    <p className="gf-sub">{groups.length} módulos · {lessons.length} aulas curtas · exemplos e exercícios</p>
-    <p className="gf-sub">Abra um módulo e selecione uma aula. Explore os gráficos ilustrados, clique em Animar e avance etapa a etapa nos laboratórios interativos.</p>
+    <div className="course-track-progress"><div><strong>{trackDone} de {trackLessons.length} aulas concluídas</strong><progress value={trackDone} max={Math.max(1,trackLessons.length)} aria-label="Progresso desta trilha"/></div><span>{new Set(trackLessons.map(l=>l.module_order)).size} módulos</span></div>
+    <form className="course-search" action="/aluno" method="get"><input type="hidden" name="view" value="curso"/><input type="hidden" name="track" value={selected.id}/><label htmlFor="lesson-query">Buscar aula</label><div><input id="lesson-query" name="q" defaultValue={q} maxLength={120} placeholder="Ex.: médias, tendência, RSI"/><button className="btn" type="submit">Buscar</button>{term&&<Link href={"/aluno?view=curso&track="+selected.id} className="btn secondary">Limpar</Link>}</div></form>
+    {term&&<p className="gf-sub" role="status">{filtered.length} aulas encontradas.</p>}
     {[selected].map(t=><section className="gf-track-section" key={t.id} id={t.id}><h2>{t.title}</h2><p className="gf-sub">{t.description}</p>
-    {t.modules.filter(n=>groups.includes(n)).map(order=>{
-      const group=lessons.filter(l=>l.module_order===order);
-      return <CourseModule key={order} title={group[0].module_title} count={group.length}>
+    {t.modules.filter(n=>filtered.some(l=>l.module_order===n)).map(order=>{
+      const group=filtered.filter(l=>l.module_order===order);
+      return <CourseModule key={order+"-"+term} title={group[0].module_title} count={group.length} done={group.filter(l=>completed.has(l.id)).length} initialOpen={Boolean(term)}>
         {group.map(l=><CourseLesson key={l.id} id={l.id} title={l.title} userId={userId} completed={completed.has(l.id)}>
-          <div className="gf-lesson-body"><LessonSections theory={<><p><strong>O que é:</strong> {l.summary}</p><p><strong>Como interpretar:</strong> {l.method}</p>
+          <div className="gf-lesson-body"><div className="lesson-teacher"><img src="/images/fox.webp" alt="" width="56" height="56"/><span>Professor GFOX</span></div><LessonSections theory={<><p><strong>O que é:</strong> {l.summary}</p><p><strong>Como interpretar:</strong> {l.method}</p>
           {Array.isArray(l.rationale)&&l.rationale.length>0&&<section className="gf-rationale"><h4>Racional de interpretação</h4><dl>{l.rationale.map(([label,meaning],index)=><div className="gf-rationale-row" key={index}><dt>{label}</dt><dd>{meaning}</dd></div>)}</dl></section>}
           <div className="gf-example"><p><strong>Na prática:</strong> {l.example}</p></div></>} audio={audioIds.has(l.id)?<section className="gf-recorded-audio"><h4>Ouvir narração da aula e análise gráfica</h4><p>Voz de apoio didático em português. Acompanhe o exemplo escrito e a animação ao mesmo tempo. {["gf-v2-04-06","gf-v2-04-07","gf-v2-04-08","gf-v2-05-04","gf-v2-04-01"].includes(l.id)&&"Gravação original — consulte também os exemplos e explicações atualizados abaixo."}</p><audio controls preload="none" src={"/api/aula-audio/"+l.id}>Seu navegador não oferece reprodução de áudio.</audio></section>:undefined} graph={<><LessonLab id={l.id} title={l.title} moduleOrder={l.module_order}/>
-          {l.graph&&<details className="gf-visual" open><summary>Exemplo no gráfico — clique para recolher</summary>{l.graph.kind==="market"?<MarketChart g={l.graph}/>:<ChartReplay><Chart g={l.graph}/></ChartReplay>}</details>}{!l.graph&&l.module_order!==4&&l.module_order!==9&&<p className="gf-sub">Quando disponível, o laboratório da aula é exibido acima. Revise também a explicação e o exercício.</p>}</>} exercise={<details className="gf-quiz"><summary>Teste rápido: {l.question}</summary><p>{l.answer}</p></details>}/>
+          {l.graph&&<details className="gf-visual" open><summary>Exemplo no gráfico — clique para recolher</summary><LessonFigure g={l.graph}/></details>}{!l.graph&&l.module_order!==4&&l.module_order!==9&&<p className="gf-sub">Quando disponível, o laboratório da aula é exibido acima. Revise também a explicação e o exercício.</p>}</>} exercise={<details className="gf-quiz"><summary>Teste rápido: {l.question}</summary><p>{l.answer}</p></details>}/>
         </div></CourseLesson>)}
       </CourseModule>;
     })}</section>)}
@@ -176,8 +142,8 @@ function Course({lessons,audioIds,completed,userId,track}:{lessons:Lesson[];audi
   </div>;
 }
 
-export default async function AlunoPage({searchParams}:{searchParams:Promise<{view?:string;track?:string}>}) {
-  const {view,track}=await searchParams;
+export default async function AlunoPage({searchParams}:{searchParams:Promise<{view?:string;track?:string;q?:string}>}) {
+  const {view,track,q}=await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -192,11 +158,11 @@ export default async function AlunoPage({searchParams}:{searchParams:Promise<{vi
     return (
       <main className="authwrap">
         <section className="authbox">
-          <a className="logo" href="/">GAIN<span>FOX</span></a>
+          <a className="logo" href="/">G<span>FOX</span></a>
           <h1>Quase lá!</h1>
           <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
             Sua conta foi autenticada, mas a configuração inicial do perfil ainda precisa ser concluída.
-            Entre em contato com o suporte da GAIN FOX.
+            Entre em contato com o suporte da GFOX.
           </p>
           <Link href="/" style={{ color: "var(--green)" }}>Voltar ao início</Link>
         </section>
@@ -209,7 +175,7 @@ export default async function AlunoPage({searchParams}:{searchParams:Promise<{vi
       <main className="authwrap">
         <section className="authbox">
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
-            <a className="logo" href="/">GAIN<span>FOX</span></a><LogoutButton/>
+            <a className="logo" href="/">G<span>FOX</span></a><LogoutButton/>
           </div>
           {profile.role==="admin"&&<div style={{marginTop:24}}><Link className="btn" href="/admin">Abrir painel administrativo</Link></div>}
           <div className="eyebrow" style={{marginTop:32}}>ÁREA DO ALUNO</div>
@@ -239,14 +205,14 @@ export default async function AlunoPage({searchParams}:{searchParams:Promise<{vi
     <main className="gf-course">
       <style>{styles}</style>
       <header className="gf-top gf-student-header">
-        <a className="logo" href="/aluno"><img src="/images/fox.webp" className="brand-fox" alt="" width="42" height="42"/>GAIN<span>FOX</span></a>
-        <div className="gf-top"><AcademyMenu label="Menu do aluno" items={[{label:"Visão geral",href:"/aluno"},{label:"Minhas aulas",href:"/aluno?view=curso"},{label:"Meu progresso",href:"/aluno?view=progresso"},{label:"Mercados ao vivo",href:"/aluno?view=mercado"},{label:"Fox AI",href:"/mentoria?tab=ai"},{label:"Contato com o mentor",href:"/mentoria"},{label:"Consulta de trades",href:"/mentoria?tab=trade"},...(profile.role==="admin"?[{label:"Painel administrativo",href:"/admin"}]:[]),{label:"Site público",href:"/"}]}/><LogoutButton/></div>
+        <a className="logo" href="/aluno">G<span>FOX</span></a>
+        <div className="gf-top"><AcademyMenu label="Menu do aluno" items={[{label:"Visão geral",href:"/aluno"},{label:"Minhas aulas",href:"/aluno?view=curso"},{label:"Meu progresso",href:"/aluno?view=progresso"},{label:"Mercados ao vivo",href:"/aluno?view=mercado"},{label:"Contato com o mentor",href:"/mentoria"},{label:"Consulta de trades",href:"/mentoria?tab=trade"},...(profile.role==="admin"?[{label:"Painel administrativo",href:"/admin"}]:[]),{label:"Site público",href:"/"}]}/><LogoutButton/></div>
       </header>
       <div className="student-windows">
-        {view==="curso"?<section className="dash-course"><div className="dash-section-head"><h1>Minhas aulas</h1><Link href="/aluno" className="track-back">← Início</Link></div>{courseError||!lessons.length?<div className="notice" role="status">Acesso ativo. O conteúdo do curso não está disponível no momento. Entre em contato com o administrador.</div>:<Course lessons={lessons} audioIds={audioIds} completed={completed} userId={user.id} track={track}/>}</section>:
+        {view==="curso"?<section className="dash-course"><div className="dash-section-head"><h1>Minhas aulas</h1><Link href="/aluno" className="track-back">← Início</Link></div>{courseError||!lessons.length?<div className="notice" role="status">Acesso ativo. O conteúdo do curso não está disponível no momento. Entre em contato com o administrador.</div>:<Course lessons={lessons} audioIds={audioIds} completed={completed} userId={user.id} track={track} q={typeof q==="string"?q.slice(0,120):""}/>}</section>:
         view==="mercado"?<section className="dash-market"><div className="dash-section-head"><h1>Terminal de mercado</h1><Link href="/aluno" className="track-back">← Início</Link></div><MarketTape/><MarketTerminal/></section>:
         view==="progresso"?<section><div className="dash-section-head"><h1>Meu progresso</h1><Link href="/aluno" className="track-back">← Início</Link></div><div className="dash-stat-grid"><article><small>Aulas disponíveis</small><strong>{lessons.length}</strong></article><article><small>Módulos</small><strong>{moduleCount}</strong></article><article><small>Aulas com áudio</small><strong>{audioIds.size}</strong></article><article><small>Concluído</small><strong>{pct}%</strong><progress value={completed.size} max={Math.max(lessons.length,1)} aria-label="Progresso do curso"/><span>{completed.size} de {lessons.length} aulas</span></article></div></section>:
-        <section className="student-welcome"><div><div className="eyebrow">GAIN FOX ACADEMY</div><h1>Olá, {profile.full_name||user.email}.</h1><p>Aprenda a operar do jeito certo, analisando o cenário correto.</p><span className="student-progress-label">{completed.size} de {lessons.length} aulas concluídas</span><progress max={Math.max(lessons.length,1)} value={completed.size} aria-label="Seu progresso"/><p className="gf-sub">Abra o menu para acessar aulas, mercados e mentoria.</p></div><img src="/images/fox.webp" alt="Fox, seu assistente educacional" width="300" height="300"/></section>}
+        <section className="student-welcome single-column"><div><div className="eyebrow">GFOX ACADEMY</div><h1>Olá, {profile.full_name||user.email}.</h1><p>Aprenda a operar do jeito certo, analisando o cenário correto.</p><span className="student-progress-label">{completed.size} de {lessons.length} aulas concluídas</span><progress max={Math.max(lessons.length,1)} value={completed.size} aria-label="Seu progresso"/><div className="student-shortcuts"><Link href="/aluno?view=curso" className="btn">Minhas aulas</Link><Link href="/aluno?view=mercado" className="btn secondary">Mercados</Link><Link href="/mentoria" className="btn secondary">Falar com o mentor</Link></div></div></section>}
       </div>
     </main>
   );

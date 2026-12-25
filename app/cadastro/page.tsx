@@ -49,7 +49,7 @@ export default function Cadastro() {
   return (
     <main className="authwrap">
       <section className="authbox">
-        <a className="logo" href="/">GAIN<span>FOX</span></a>
+        <a className="logo" href="/">G<span>FOX</span></a>
         <h1>Criar conta</h1>
         <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>Cadastre seus dados para solicitar acesso à plataforma.</p>
         <form onSubmit={handleSignup}>
