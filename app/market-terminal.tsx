@@ -16,18 +16,18 @@ const assets = [
 
 function symbolUrl(symbol:string){return "https://br.tradingview.com/symbols/"+symbol.replace(":","-")+"/";}
 
-// The external script runs in an isolated, opaque-origin iframe, never in
-// the academy's authenticated document. Only our fixed widget settings enter it.
-function widgetDocument(type:"ticker-tape"|"advanced-chart",config:object,link:string) {
-  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{height:100%;margin:0;background:#101927;color:#a9bbd2;font:12px Arial,sans-serif} .tradingview-widget-container{height:100%;width:100%;position:relative}.tradingview-widget-container__widget{height:calc(100% - 21px)}.tradingview-widget-copyright{height:21px;display:flex;align-items:center;justify-content:center;gap:4px;background:#101927} a{color:#e4bb70;text-decoration:none}.loading{position:absolute;inset:0 0 21px;display:grid;place-items:center;pointer-events:none;z-index:0;color:#a2b1c8}.tradingview-widget-container__widget{position:relative;z-index:1}iframe{display:block}</style></head><body><div class="tradingview-widget-container"><div class="loading">Carregando dados de mercado…</div><div class="tradingview-widget-container__widget"></div><div class="tradingview-widget-copyright"><a href="'+link+'" target="_blank" rel="noopener nofollow">Dados e gráficos por TradingView</a></div><script src="https://s3.tradingview.com/external-embedding/embed-widget-'+type+'.js" async>'+JSON.stringify(config).replace(/</g,"\\u003c")+'</script></div></body></html>';
+// Cross-origin TradingView iframe. Same-origin permission applies only to
+// the vendor origin, so its script can read its own cookies but not academy data.
+function widgetUrl(type:"ticker-tape"|"advanced-chart",config:object) {
+  const extra={width:"100%",height:type==="ticker-tape"?72:"100%",utm_source:"trader-fox.vercel.app",utm_medium:"widget_new",utm_campaign:type};
+  return "https://www.tradingview-widget.com/embed-widget/"+type+"/?locale=br#"+encodeURIComponent(JSON.stringify({...config,...extra}));
 }
-
 export function MarketTape(){
   const [show,setShow]=useState(true);
   const config={symbols:assets.map(a=>({proName:a.symbol,description:a.name})),showSymbolLogo:true,colorTheme:"dark",isTransparent:false,displayMode:"regular",locale:"br"};
   return <section className="market-tape" aria-label="Cotações de mercados globais">
-    <div className="market-tape-head"><span><i className="market-dot"/> MERCADOS GLOBAIS</span><span className="market-tape-info">Dados de mercado · sujeitos a atraso</span><button type="button" onClick={()=>setShow(!show)} aria-expanded={show}>{show?"Ocultar cotações":"Exibir cotações"}</button></div>
-    {show&&<iframe title="Faixa de cotações TradingView" className="market-tape-frame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" srcDoc={widgetDocument("ticker-tape",config,"https://br.tradingview.com/markets/")}/>}
+    <div className="market-tape-head"><span><i className="market-dot"/> MERCADOS GLOBAIS</span><span className="market-tape-info">Dados de mercado · sujeitos a atraso · <a href="https://br.tradingview.com/markets/" target="_blank" rel="noopener noreferrer">TradingView</a></span><button type="button" onClick={()=>setShow(!show)} aria-expanded={show}>{show?"Ocultar cotações":"Exibir cotações"}</button></div>
+    {show&&<iframe title="Faixa de cotações TradingView" className="market-tape-frame" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" src={widgetUrl("ticker-tape",config)}/>}
   </section>;
 }
 
@@ -42,8 +42,8 @@ export function MarketTerminal(){
     <div className="market-symbol-picker" role="group" aria-label="Selecionar ativo">
       {assets.map((item,i)=><button key={item.code} type="button" title={item.name} aria-pressed={selected===i} onClick={()=>setSelected(i)}>{item.code}</button>)}
     </div>
-    <iframe key={a.symbol+revision} className="market-chart-frame" title={"Gráfico de "+a.name+" por TradingView"} sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" srcDoc={widgetDocument("advanced-chart",config,symbolUrl(a.symbol))}/>
-    <div className="market-terminal-foot"><div><button type="button" onClick={()=>setRevision(v=>v+1)}>Recarregar gráfico</button><a href={symbolUrl(a.symbol)} target="_blank" rel="noopener noreferrer">Abrir na TradingView</a></div><p>As cotações atualizam conforme a fonte, a sessão e a disponibilidade do ativo. Os índices exibidos são CFDs de referência; os rendimentos dos Treasuries não são a taxa básica do Fed. <a href="https://www.federalreserve.gov/monetarypolicy/openmarket.htm" target="_blank" rel="noopener noreferrer">Taxa oficial do Fed.</a></p></div>
+    <iframe key={a.symbol+revision} className="market-chart-frame" title={"Gráfico de "+a.name+" por TradingView"} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" src={widgetUrl("advanced-chart",config)}/>
+    <div className="market-terminal-foot"><div><button type="button" onClick={()=>setRevision(v=>v+1)}>Recarregar gráfico</button><a href={symbolUrl(a.symbol)} target="_blank" rel="noopener noreferrer">Dados e gráficos por TradingView</a></div><p>As cotações atualizam conforme a fonte, a sessão e a disponibilidade do ativo. Os índices exibidos são CFDs de referência; os rendimentos dos Treasuries não são a taxa básica do Fed. <a href="https://www.federalreserve.gov/monetarypolicy/openmarket.htm" target="_blank" rel="noopener noreferrer">Taxa oficial do Fed.</a></p></div>
   </section>;
 }
 
