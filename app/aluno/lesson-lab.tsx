@@ -264,7 +264,54 @@ function PropRiskLab({initialFirm}:{initialFirm:Firm}){
  </section>;
 }
 
+
+function MovingAverageLab(){
+  const [mode,setMode]=useState<"EMA"|"SMA">("EMA");
+  const periods=[9,14,21,50,200];
+  const colors=["#60a5fa","#f87171","#facc15","#a78bfa","#f8fafc"];
+  const all=useMemo(()=>Array.from({length:284},(_,i)=>100+i*.05+Math.sin(i*.16)*2+Math.sin(i*.91)*.45+(i>231?(i-231)*.14:0)-(i>263?(i-263)*.28:0)),[]);
+  const r=useReplay(72,72);
+  const from=212,view=all.slice(from), moving=periods.map(p=>mode==="EMA"?ema(all,p):all.map((_,i)=>i+1<p?Number.NaN:all.slice(i-p+1,i+1).reduce((a,b)=>a+b,0)/p));
+  const min=Math.min(...view,...moving.flatMap(a=>a.slice(from))),max=Math.max(...view,...moving.flatMap(a=>a.slice(from))),x=(i:number)=>35+i*6.8,y=(v:number)=>20+(max-v)/(max-min)*157;
+  return <section className="gf-lab"><style>{css}</style><h4>Médias móveis — 9, 14, 21, 50 e 200</h4><p>Compare a média exponencial (EMA), que dá mais peso aos preços recentes, com a aritmética (SMA), que dá o mesmo peso a cada período.</p>
+  <div className="gf-controls">{(["EMA","SMA"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m}</button>)}</div>
+  <div className="gf-controls">{periods.map((p,i)=><span key={p} style={{color:colors[i],fontSize:13,fontWeight:"bold"}}>{p===50?"⋯":"━"} {mode} {p}</span>)}</div>
+  <svg viewBox="0 0 550 207" role="img" aria-label={"Preço hipotético e médias "+mode}><rect width="550" height="207" rx="8" fill="#0b1518"/>{[0,1,2,3].map(i=><line key={i} x1="35" x2="520" y1={20+i*52.3} y2={20+i*52.3} stroke={GRID} strokeDasharray="3 4"/>)}
+  <polyline points={view.slice(0,r.step).map((v,i)=>x(i)+","+y(v)).join(" ")} fill="none" stroke="#48d5a1" strokeWidth="1.7"/>
+  {moving.map((series,i)=><polyline key={periods[i]} points={series.slice(from,from+r.step).map((v,j)=>x(j)+","+y(v)).join(" ")} fill="none" stroke={colors[i]} strokeWidth={periods[i]===50?3.5:2} strokeDasharray={periods[i]===50?"2 6":undefined} strokeLinecap="round"/>)}
+  <text x="275" y="197" textAnchor="middle" fill={MUTED} fontSize="12">Preço hipotético em sequência de períodos</text></svg>
+  <ReplayControls r={r} total={72} label="Período"/><p className="gf-note">A EMA usa fator 2/(n+1); a SMA calcula a média dos n fechamentos. Quanto maior o período, mais suave e atrasada tende a ser a média. Cruzamentos devem ser interpretados junto à estrutura; não garantem uma operação lucrativa.</p></section>;
+}
+
+function TrendlineLab(){
+ const [direction,setDirection]=useState<"alta"|"baixa">("alta");
+ const r=useReplay(14,14);
+ // Fixed invented OHLC values: two swing lows (1,5), a third test (9), then a break (12).
+ const raw:Candle[]=[
+ {o:102,h:105,l:101,c:104},{o:104,h:104.5,l:100,c:101},{o:101,h:108,l:100.7,c:107},{o:107,h:111,l:106,c:110},
+ {o:110,h:110.2,l:106,c:107},{o:107,h:108,l:104,c:105},{o:105,h:113,l:104.8,c:112},{o:112,h:116,l:111,c:115},
+ {o:115,h:115.3,l:111,c:112},{o:112,h:113,l:108,c:109},{o:109,h:116,l:108.7,c:115},{o:115,h:117,l:113,c:114},
+ {o:114,h:114.4,l:109,c:109.6},{o:109.6,h:111,l:106,c:107}
+ ];
+ const data=direction==="alta"?raw:raw.map(d=>({o:220-d.o,h:220-d.l,l:220-d.h,c:220-d.c}));
+ const x=(i:number)=>52+i*34,y=(v:number)=>25+(122-v)*6.5,trend=(i:number)=>direction==="alta"?99+i:121-i;
+ const color=direction==="alta"?GREEN:RED, name=direction==="alta"?"LTA · Linha de tendência de alta":"LTB · Linha de tendência de baixa";
+ const stage=r.step<7?"Primeiro pivô: ainda não há dois pontos para traçar a linha.":r.step<10?"Segundo pivô: duas mínimas ou máximas confirmadas formam uma linha de referência.":r.step<13?"Terceiro teste: observe a reação e o contexto; o toque não garante continuação.":"Rompimento da linha: reavalie a estrutura. Aguarde confirmação, pois romper uma linha não garante reversão.";
+ return <section className="gf-lab"><style>{css}</style><h4>Price Action — LTA e LTB em movimento</h4><p>Alterne o cenário, avance vela por vela e observe a formação dos pivôs, o reteste e o rompimento da linha.</p>
+ <div className="gf-controls"><button type="button" aria-pressed={direction==="alta"} onClick={()=>{setDirection("alta");r.reset()}}>LTA · Alta</button><button type="button" aria-pressed={direction==="baixa"} onClick={()=>{setDirection("baixa");r.reset()}}>LTB · Baixa</button></div>
+ <svg viewBox="0 0 550 212" role="img" aria-label={name+" — gráfico fictício em replay"}><rect width="550" height="212" rx="8" fill="#0b1518"/>
+ {[100,105,110,115,120].map(v=><g key={v}><line x1="40" x2="526" y1={y(v)} y2={y(v)} stroke={GRID} strokeDasharray="4 4"/><text x="33" y={y(v)+4} textAnchor="end" fill={MUTED} fontSize="10">{v}</text></g>)}
+ {r.step>=7&&<line x1={x(1)} x2={x(r.step-1)} y1={y(trend(1))} y2={y(trend(r.step-1))} stroke={GOLD} strokeWidth="2.5" strokeDasharray="7 4"/>}
+ {data.slice(0,r.step).map((d,i)=><g key={i}><line x1={x(i)} x2={x(i)} y1={y(d.h)} y2={y(d.l)} stroke={d.c>=d.o?GREEN:RED} strokeWidth="2"/><rect x={x(i)-8} y={Math.min(y(d.o),y(d.c))} width="16" height={Math.max(2,Math.abs(y(d.o)-y(d.c)))} fill={d.c>=d.o?GREEN:RED} rx="1"/></g>)}
+ {[1,5,9].filter(i=>i<r.step).map((i,j)=><g key={i}><circle cx={x(i)} cy={y(trend(i))} r="5" fill="#101d21" stroke={GOLD} strokeWidth="2"/><text x={x(i)} y={y(trend(i))+(direction==="alta"?15:-10)} fill={GOLD} fontSize="11" textAnchor="middle">{j+1}º toque</text></g>)}
+ {r.step>=13&&<g><circle cx={x(12)} cy={y(data[12].c)} r="6" fill="none" stroke="#fff" strokeWidth="2"/><text x={x(12)-10} y={y(data[12].c)+(direction==="alta"?27:-17)} textAnchor="end" fill="#f4f8f5" fontSize="11">Rompimento</text></g>}
+ <text x="280" y="198" textAnchor="middle" fill={color} fontWeight="bold" fontSize="13">{name}</text></svg>
+ <ReplayControls r={r} total={14} label="Vela"/><p><strong>Interpretação:</strong> {stage}</p><p className="gf-note">Exemplo fictício, sem indicação de compra ou venda. Trace a LTA por fundos ascendentes e a LTB por topos descendentes. Não force a linha para encaixar o preço; uma quebra pode ser falsa.</p></section>;
+}
+
 export function LessonLab({id}:{id:string}) {
+  if(id==="gf-v2-04-11")return <TrendlineLab/>;
+  if(id==="gf-v2-05-04")return <MovingAverageLab/>;
   if(econFlows[id])return <FlowLab id={id}/>;
   if(id==="gf-v2-06-20")return <CarryLab/>;
   if(id==="gf-v2-08-05"||id==="gf-v2-08-08")return <PropRiskLab initialFirm="enhanced"/>;

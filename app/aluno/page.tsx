@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "./logout-button";
+import { MarketTape, MarketTerminal } from "../market-terminal";
 import { ChartReplay, LessonLab } from "./lesson-lab";
 
 type Series = {name:string; values:number[]; color:string};
@@ -145,14 +146,27 @@ function Chart({g}:{g:Graph}) {
 
 function Course({lessons}:{lessons:Lesson[]}) {
   const groups=Array.from(new Set(lessons.map(l=>l.module_order)));
+  const tracks=[
+    {id:"capital",title:"Gestão de Ativos e Capital",description:"Ativos internacionais, dimensionamento, risco e preservação de capital.",modules:[2,7]},
+    {id:"psicologia",title:"Psicologia do Trader",description:"Disciplina, gestão emocional, diário e avaliação.",modules:[10]},
+    {id:"macro",title:"Macroeconomia",description:"Sessões, volatilidade, Federal Reserve, juros, PIB e relações internacionais.",modules:[3,6]},
+    {id:"grafico",title:"Análise Gráfica e Price Action",description:"Estrutura, LTA, LTB, SMC e execução técnica.",modules:[4,9]},
+    {id:"indicadores",title:"Indicadores Técnicos",description:"EMA, SMA, RSI, MACD, Williams %R, ATR, VWAP e confluências.",modules:[5]},
+    {id:"corretoras",title:"Corretoras e Mesas Proprietárias",description:"Fundamentos, ordens, custos, modelos de conta, desafios e termos de mesas.",modules:[1,8]},
+  ];
+  const assigned=new Set(tracks.flatMap(t=>t.modules));
+  const other=groups.filter(n=>!assigned.has(n));
+  if(other.length)tracks.push({id:"outros",title:"Conteúdo complementar",description:"Outros módulos da plataforma.",modules:other});
   return <div>
     <p className="gf-sub">{groups.length} módulos · {lessons.length} aulas curtas · exemplos e exercícios</p>
     <p className="gf-sub">Abra um módulo e selecione uma aula. Explore os gráficos ilustrados, clique em Animar e avance etapa a etapa nos laboratórios interativos.</p>
-    {groups.map((order,i)=>{
+    <nav className="gf-track-jump" aria-label="Trilhas de aprendizagem">{tracks.filter(t=>lessons.some(l=>t.modules.includes(l.module_order))).map(t=><a key={t.id} href={"#"+t.id}>{t.title}<small>{lessons.filter(l=>t.modules.includes(l.module_order)).length} aulas</small></a>)}</nav>
+    {tracks.filter(t=>lessons.some(l=>t.modules.includes(l.module_order))).map(t=><section className="gf-track-section" key={t.id} id={t.id}><h2>{t.title}</h2><p className="gf-sub">{t.description}</p>
+    {t.modules.filter(n=>groups.includes(n)).map(order=>{
       const group=lessons.filter(l=>l.module_order===order);
-      return <details className="gf-module" key={order} open={i===0?true:undefined}>
+      return <details className="gf-module" key={order}>
         <summary><span>{String(order).padStart(2,"0")} — {group[0].module_title}</span><small>{group.length} aulas</small></summary>
-        {group.map((l,j)=><details className="gf-lesson" key={l.id} open={i===0&&j===0?true:undefined}>
+        {group.map(l=><details className="gf-lesson" key={l.id} open={undefined}>
           <summary><h3>{l.lesson_order}. {l.title}</h3></summary>
           <div className="gf-lesson-body"><p><strong>O que é:</strong> {l.summary}</p><p><strong>Como interpretar:</strong> {l.method}</p>
           {Array.isArray(l.rationale)&&l.rationale.length>0&&<section className="gf-rationale"><h4>Racional de interpretação</h4><dl>{l.rationale.map(([label,meaning],index)=><div className="gf-rationale-row" key={index}><dt>{label}</dt><dd>{meaning}</dd></div>)}</dl></section>}
@@ -162,7 +176,7 @@ function Course({lessons}:{lessons:Lesson[]}) {
           <details className="gf-quiz"><summary>Teste rápido: {l.question}</summary><p>{l.answer}</p></details>
         </div></details>)}
       </details>;
-    })}
+    })}</section>)}
     <p className="gf-sub">Exemplos educacionais, não são sinais nem recomendações individuais. CFD e Forex alavancados podem causar perdas. Preços, amplitudes, contratos de CFD e gráficos de exemplo são hipotéticos, salvo indicação expressa em contrário. Consulte as especificações atuais do seu símbolo e os termos vigentes da sua mesa.</p>
     <details className="gf-sources"><summary>Referências para aprofundamento</summary><ul>
       <li><a href="https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/overview" target="_blank" rel="noopener noreferrer">Fidelity — guia de indicadores técnicos</a></li>
@@ -245,8 +259,8 @@ export default async function AlunoPage() {
         <a className="logo" href="/">GAIN<span>FOX</span></a>
         <div className="gf-top">{profile.role==="admin"&&<Link className="btn" href="/admin">Painel administrativo</Link>}<LogoutButton/></div>
       </header>
-      <div className="eyebrow" style={{marginTop:30}}>ÁREA DO ALUNO</div>
-      <h1>Olá, {profile.full_name || user.email}.</h1>
+      <section className="gf-student-hero"><div className="eyebrow">GAIN FOX ACADEMY · ÁREA DO ALUNO</div><h1>Olá, {profile.full_name || user.email}.</h1><p>Escolha sua trilha de formação e explore os laboratórios de mercado.</p></section>
+      <MarketTape/><details className="gf-student-market"><summary>Terminal de mercado — abrir gráfico</summary><MarketTerminal/></details>
       {courseError || lessons.length===0
         ? <div className="notice" role="status">Acesso ativo. O conteúdo do curso ainda não está disponível. Entre em contato com o administrador.</div>
         : <Course lessons={lessons}/>}
