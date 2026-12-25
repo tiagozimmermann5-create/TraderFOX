@@ -34,6 +34,8 @@ export default function Cadastro() {
       });
       if (error) throw error;
       if (data.session) {
+        // A confirmed session can register the request immediately.
+        await fetch("/api/access-request",{method:"POST",cache:"no-store"}).catch(()=>{});
         setSuccess(true);
         setMessage("Cadastro concluído! Seu acesso às aulas depende da confirmação do pagamento e da liberação administrativa.");
       } else {
