@@ -20,3 +20,9 @@ export function CourseLesson({title,id,userId,completed,children}:{title:string;
  }
  return <details className="gf-lesson" onToggle={e=>setOpen(e.currentTarget.open)}><summary><span className={"lesson-status-dot"+(done?" complete":"")} aria-label={done?"Concluída":"Não concluída"}>{done?"✓":"○"}</span><h3>{title}</h3></summary>{open&&<><div className="gf-lesson-content">{children}</div><div className="lesson-complete-row"><button className={"btn"+(done?" secondary":"")} disabled={busy} onClick={()=>void toggle()}>{busy?"Salvando…":done?"✓ Concluída · desfazer":"Marcar aula como concluída"}</button><span role="status">{error|| (done?"Progresso salvo.":"Salve seu avanço ao terminar.")}</span></div></>}</details>
 }
+
+export function LessonSections({theory,graph,exercise,audio}:{theory:ReactNode;graph:ReactNode;exercise:ReactNode;audio?:ReactNode}){
+ const [tab,setTab]=useState("theory");
+ const tabs=[{id:"theory",name:"Explicação"},{id:"graph",name:"Gráfico & etapas"},{id:"exercise",name:"Exercício"},...(audio?[{id:"audio",name:"Áudio"}]:[])];
+ return <div className="lesson-window"><nav aria-label="Etapas da aula" className="lesson-window-tabs">{tabs.map(t=><button type="button" key={t.id} aria-pressed={tab===t.id} onClick={()=>setTab(t.id)}>{t.name}</button>)}</nav><div className="lesson-window-content">{tab==="theory"?theory:tab==="graph"?graph:tab==="exercise"?exercise:audio}</div></div>;
+}

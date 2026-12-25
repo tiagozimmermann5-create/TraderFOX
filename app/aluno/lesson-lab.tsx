@@ -310,13 +310,19 @@ function TrendlineLab(){
  <ReplayControls r={r} total={14} label="Vela"/><p><strong>Interpretação:</strong> {stage}</p><p className="gf-note">Exemplo fictício, sem indicação de compra ou venda. Trace a LTA por fundos ascendentes e a LTB por topos descendentes. Não force a linha para encaixar o preço; uma quebra pode ser falsa.</p></section>;
 }
 
-export function LessonLab({id}:{id:string}) {
-  if(id==="gf-v2-04-11")return <TrendlineLab/>;
+export function LessonLab({id,title="",moduleOrder}:{id:string;title?:string;moduleOrder?:number}) {
+  const t=title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const pattern=t.includes("bandeira")?(t.includes("baixa")?1:0):t.includes("triangulo")?2:t.includes("pivo")||t.includes("retracao")?(t.includes("baixa")?4:3):t.includes("elliott")||t.includes("eliot")?5:t.includes("dow")?6:t.includes("lateral")?9:t.includes("baixa")||t.includes("ltb")?8:t.includes("alta")||t.includes("lta")?7:undefined;
+  const structure=pattern!==undefined||(moduleOrder===4||moduleOrder===9)&&/estrutura|tendencia|price action|rompimento|topos|fundos/.test(t);
+  const graph=structure?<StructureWorkshop initial={pattern??7}/>:null;
+  if(id==="gf-v2-04-11")return <><TrendlineLab/>{graph??<StructureWorkshop initial={7}/>}</>;
+  if(id==="gf-v2-04-02"||id==="gf-v2-04-05")return <><StructureLab/>{graph??<StructureWorkshop initial={7}/>}</>;
+
   if(id==="gf-v2-05-04")return <><MovingAverageLab/><ShipLab/></>;
   if(id==="gf-v2-04-01")return <PatternsLab/>;
   if(id==="gf-v2-04-06")return <MultiTimeLab/>;
   if(id==="gf-v2-04-12")return <SmartMoneyLab/>;
-  if(id==="gf-v2-04-13")return <StructureWorkshop/>;
+  if(id==="gf-v2-04-13")return <StructureWorkshop initial={pattern??0}/>;
   if(econFlows[id])return <FlowLab id={id}/>;
   if(id==="gf-v2-06-20")return <CarryLab/>;
   if(id==="gf-v2-08-05"||id==="gf-v2-08-08")return <PropRiskLab initialFirm="enhanced"/>;
@@ -324,10 +330,10 @@ export function LessonLab({id}:{id:string}) {
   if(id==="gf-v2-05-01")return <IndicatorLab mode="williams"/>;
   if(id==="gf-v2-05-02")return <IndicatorLab mode="rsi"/>;
   if(id==="gf-v2-05-03")return <IndicatorLab mode="macd"/>;
-  if(id==="gf-v2-04-02"||id==="gf-v2-04-05")return <StructureLab/>;
+
   if(id==="gf-v2-06-08")return <Heatmap/>;
   if(id==="gf-v2-06-12")return <CalendarLab/>;
   if(["gf-v2-06-02","gf-v2-06-03","gf-v2-06-04","gf-v2-06-06","gf-v2-06-07","gf-v2-06-09","gf-v2-06-11","gf-v2-06-13"].includes(id))return <MacroLab/>;
-  return null;
+  return graph;
 }
 

@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "./logout-button";
 import { MarketTape, MarketTerminal } from "../market-terminal";
 import { ChartReplay, LessonLab } from "./lesson-lab";
-import { CourseModule, CourseLesson } from "./course-disclosure";
+import { CourseModule, CourseLesson, LessonSections } from "./course-disclosure";
+import AcademyMenu from "../academy-menu";
 
 type Series = {name:string; values:number[]; color:string};
 type MarketZone = {start:number;end:number;low:number;high:number;label:string;detail:string;color:string};
@@ -152,7 +153,7 @@ function Chart({g}:{g:Graph}) {
     </svg><small>{g.note}</small></figure>;
 }
 
-function Course({lessons,audioIds,completed,userId}:{lessons:Lesson[];audioIds:Set<string>;completed:Set<string>;userId:string}) {
+function Course({lessons,audioIds,completed,userId,track}:{lessons:Lesson[];audioIds:Set<string>;completed:Set<string>;userId:string;track?:string}) {
   const groups=Array.from(new Set(lessons.map(l=>l.module_order)));
   const tracks=[
     {id:"capital",title:"Gestão de Ativos e Capital",description:"Ativos internacionais, dimensionamento, risco e preservação de capital.",modules:[2,7]},
@@ -165,22 +166,22 @@ function Course({lessons,audioIds,completed,userId}:{lessons:Lesson[];audioIds:S
   const assigned=new Set(tracks.flatMap(t=>t.modules));
   const other=groups.filter(n=>!assigned.has(n));
   if(other.length)tracks.push({id:"outros",title:"Conteúdo complementar",description:"Outros módulos da plataforma.",modules:other});
+  const shown=tracks.filter(t=>lessons.some(l=>t.modules.includes(l.module_order)));
+  const selected=shown.find(t=>t.id===track);
+  if(!selected)return <section className="track-browser"><p className="gf-sub">Escolha sua trilha para abrir os módulos em uma nova tela.</p><div className="track-browser-grid">{shown.map(t=><Link href={"/aluno?view=curso&track="+t.id} key={t.id} className="academy-track-card"><h3>{t.title}</h3><p>{t.description}</p><span>{lessons.filter(l=>t.modules.includes(l.module_order)).length} aulas · Abrir trilha →</span></Link>)}</div></section>;
   return <div>
+    <Link href="/aluno?view=curso" className="track-back">← Todas as trilhas</Link>
     <p className="gf-sub">{groups.length} módulos · {lessons.length} aulas curtas · exemplos e exercícios</p>
     <p className="gf-sub">Abra um módulo e selecione uma aula. Explore os gráficos ilustrados, clique em Animar e avance etapa a etapa nos laboratórios interativos.</p>
-    <nav className="gf-track-jump" aria-label="Trilhas de aprendizagem">{tracks.filter(t=>lessons.some(l=>t.modules.includes(l.module_order))).map(t=><a key={t.id} href={"#"+t.id}>{t.title}<small>{lessons.filter(l=>t.modules.includes(l.module_order)).length} aulas</small></a>)}</nav>
-    {tracks.filter(t=>lessons.some(l=>t.modules.includes(l.module_order))).map(t=><section className="gf-track-section" key={t.id} id={t.id}><h2>{t.title}</h2><p className="gf-sub">{t.description}</p>
+    {[selected].map(t=><section className="gf-track-section" key={t.id} id={t.id}><h2>{t.title}</h2><p className="gf-sub">{t.description}</p>
     {t.modules.filter(n=>groups.includes(n)).map(order=>{
       const group=lessons.filter(l=>l.module_order===order);
       return <CourseModule key={order} title={group[0].module_title} count={group.length}>
         {group.map(l=><CourseLesson key={l.id} id={l.id} title={l.title} userId={userId} completed={completed.has(l.id)}>
-          <div className="gf-lesson-body"><p><strong>O que é:</strong> {l.summary}</p><p><strong>Como interpretar:</strong> {l.method}</p>
+          <div className="gf-lesson-body"><LessonSections theory={<><p><strong>O que é:</strong> {l.summary}</p><p><strong>Como interpretar:</strong> {l.method}</p>
           {Array.isArray(l.rationale)&&l.rationale.length>0&&<section className="gf-rationale"><h4>Racional de interpretação</h4><dl>{l.rationale.map(([label,meaning],index)=><div className="gf-rationale-row" key={index}><dt>{label}</dt><dd>{meaning}</dd></div>)}</dl></section>}
-          <div className="gf-example"><p><strong>Na prática:</strong> {l.example}</p></div>
-          {audioIds.has(l.id)&&<details className="gf-recorded-audio"><summary>Ouvir narração da aula e análise gráfica</summary><p>Voz de apoio didático em português. Acompanhe o exemplo escrito e a animação ao mesmo tempo. {["gf-v2-04-06","gf-v2-04-07","gf-v2-04-08","gf-v2-05-04","gf-v2-04-01"].includes(l.id)&&"Gravação original — consulte também os exemplos e explicações atualizados abaixo."}</p><audio controls preload="none" src={"/api/aula-audio/"+l.id}>Seu navegador não oferece reprodução de áudio.</audio></details>}
-          <LessonLab id={l.id}/>
-          {l.graph&&<details className="gf-visual" open><summary>Exemplo no gráfico — clique para recolher</summary><ChartReplay><Chart g={l.graph}/></ChartReplay></details>}
-          <details className="gf-quiz"><summary>Teste rápido: {l.question}</summary><p>{l.answer}</p></details>
+          <div className="gf-example"><p><strong>Na prática:</strong> {l.example}</p></div></>} audio={audioIds.has(l.id)?<section className="gf-recorded-audio"><h4>Ouvir narração da aula e análise gráfica</h4><p>Voz de apoio didático em português. Acompanhe o exemplo escrito e a animação ao mesmo tempo. {["gf-v2-04-06","gf-v2-04-07","gf-v2-04-08","gf-v2-05-04","gf-v2-04-01"].includes(l.id)&&"Gravação original — consulte também os exemplos e explicações atualizados abaixo."}</p><audio controls preload="none" src={"/api/aula-audio/"+l.id}>Seu navegador não oferece reprodução de áudio.</audio></section>:undefined} graph={<><LessonLab id={l.id} title={l.title} moduleOrder={l.module_order}/>
+          {l.graph&&<details className="gf-visual" open><summary>Exemplo no gráfico — clique para recolher</summary><ChartReplay><Chart g={l.graph}/></ChartReplay></details>}{!l.graph&&l.module_order!==4&&l.module_order!==9&&<p className="gf-sub">Quando disponível, o laboratório da aula é exibido acima. Revise também a explicação e o exercício.</p>}</>} exercise={<details className="gf-quiz"><summary>Teste rápido: {l.question}</summary><p>{l.answer}</p></details>}/>
         </div></CourseLesson>)}
       </CourseModule>;
     })}</section>)}
@@ -207,7 +208,8 @@ function Course({lessons,audioIds,completed,userId}:{lessons:Lesson[];audioIds:S
   </div>;
 }
 
-export default async function AlunoPage() {
+export default async function AlunoPage({searchParams}:{searchParams:Promise<{view?:string;track?:string}>}) {
+  const {view,track}=await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -268,40 +270,15 @@ export default async function AlunoPage() {
   return (
     <main className="gf-course">
       <style>{styles}</style>
-      <header className="gf-top">
-        <a className="logo" href="/">GAIN<span>FOX</span></a>
-        <div className="gf-top">{profile.role==="admin"&&<Link className="btn" href="/admin">Painel administrativo</Link>}<LogoutButton/></div>
+      <header className="gf-top gf-student-header">
+        <a className="logo" href="/aluno"><img src="/images/fox.webp" className="brand-fox" alt="" width="42" height="42"/>GAIN<span>FOX</span></a>
+        <div className="gf-top"><AcademyMenu label="Menu do aluno" items={[{label:"Visão geral",href:"/aluno"},{label:"Minhas aulas",href:"/aluno?view=curso"},{label:"Meu progresso",href:"/aluno?view=progresso"},{label:"Mercados ao vivo",href:"/aluno?view=mercado"},{label:"Fox AI",href:"/mentoria?tab=ai"},{label:"Contato com o mentor",href:"/mentoria"},{label:"Consulta de trades",href:"/mentoria?tab=trade"},...(profile.role==="admin"?[{label:"Painel administrativo",href:"/admin"}]:[]),{label:"Site público",href:"/"}]}/><LogoutButton/></div>
       </header>
-      <div className="academy-dashboard">
-        <aside className="academy-dash-nav">
-          <div className="dash-menu-label">MINHA ACADEMIA</div>
-          <nav aria-label="Navegação do aluno">
-            <a href="#inicio">Visão geral</a>
-            <a href="#curso">Minhas aulas</a>
-            <a href="#capital">Gestão de ativos e capital</a>
-            <a href="#psicologia">Psicologia do Trader</a>
-            <a href="#macro">Macroeconomia</a>
-            <a href="#grafico">Análise gráfica e Price Action</a>
-            <a href="#indicadores">Indicadores técnicos</a>
-            <a href="#corretoras">Corretoras e mesas</a>
-            <a href="#mercado-aluno">Terminal de mercado</a>
-            <a href="/mentoria">Contato com o mentor</a>
-            <a href="/mentoria?tab=trade">Consulta de trades</a>
-            <a href="/mentoria?tab=ai">Fox AI · Assistente educacional</a>
-          </nav>
-          <div className="dash-nav-foot">GAIN FOX · TRADING ACADEMY</div>
-        </aside>
-        <div className="academy-dash-content">
-          <section className="gf-student-hero" id="inicio"><div className="eyebrow">SUA FORMAÇÃO EM MERCADOS INTERNACIONAIS</div><h1>Olá, {profile.full_name || user.email}.</h1><p>Aprenda a operar do jeito certo, analisando o cenário correto.</p><div className="dash-hero-buttons"><a href="#curso" className="btn">Acessar minhas aulas</a><Link href="/mentoria" className="btn secondary">Falar com o mentor</Link></div></section>
-          <div className="dash-stat-grid"><article><small>Minha formação</small><strong>{lessons.length}</strong><span>Aulas disponíveis</span></article><article><small>Conteúdo</small><strong>{moduleCount}</strong><span>Módulos</span></article><article><small>Narrações gravadas</small><strong>{audioIds.size}</strong><span>Aulas com áudio</span></article><article><small>Meu progresso</small><strong>{pct}%</strong><progress value={completed.size} max={Math.max(lessons.length,1)} aria-label="Progresso do curso"/><span>{completed.size} de {lessons.length} aulas concluídas</span></article></div>
-          <div className="dash-quick-grid"><Link href="/mentoria" className="dash-quick-card"><span className="quick-icon" aria-hidden="true">◉</span><div><h2>Mentoria privada</h2><p>Envie dúvidas e consulte suas respostas.</p></div><span aria-hidden="true">→</span></Link><Link href="/mentoria?tab=trade" className="dash-quick-card"><span className="quick-icon" aria-hidden="true">▥</span><div><h2>Consulta de trades</h2><p>Envie sua operação para revisão individual.</p></div><span aria-hidden="true">→</span></Link><Link href="/mentoria?tab=ai" className="dash-quick-card"><span className="quick-icon" aria-hidden="true">✦</span><div><h2>Fox AI</h2><p>Tire dúvidas sobre as aulas a qualquer hora.</p></div><span aria-hidden="true">→</span></Link></div>
-          <section id="mercado-aluno" className="dash-market"><h2>Terminal de mercado</h2><MarketTape/><details className="gf-student-market"><summary>Abrir gráficos dos ativos</summary><MarketTerminal/></details></section>
-          <section id="curso" className="dash-course"><div className="dash-section-head"><div><span className="eyebrow">TRILHAS DE APRENDIZAGEM</span><h2>Minhas aulas</h2></div><span>Escolha uma trilha</span></div>
-          {courseError || lessons.length===0
-            ? <div className="notice" role="status">Acesso ativo. O conteúdo do curso ainda não está disponível. Entre em contato com o administrador.</div>
-            : <Course lessons={lessons} audioIds={audioIds} completed={completed} userId={user.id}/>}
-          </section>
-        </div>
+      <div className="student-windows">
+        {view==="curso"?<section className="dash-course"><div className="dash-section-head"><h1>Minhas aulas</h1><Link href="/aluno" className="track-back">← Início</Link></div>{courseError||!lessons.length?<div className="notice" role="status">Acesso ativo. O conteúdo do curso não está disponível no momento. Entre em contato com o administrador.</div>:<Course lessons={lessons} audioIds={audioIds} completed={completed} userId={user.id} track={track}/>}</section>:
+        view==="mercado"?<section className="dash-market"><div className="dash-section-head"><h1>Terminal de mercado</h1><Link href="/aluno" className="track-back">← Início</Link></div><MarketTape/><MarketTerminal/></section>:
+        view==="progresso"?<section><div className="dash-section-head"><h1>Meu progresso</h1><Link href="/aluno" className="track-back">← Início</Link></div><div className="dash-stat-grid"><article><small>Aulas disponíveis</small><strong>{lessons.length}</strong></article><article><small>Módulos</small><strong>{moduleCount}</strong></article><article><small>Aulas com áudio</small><strong>{audioIds.size}</strong></article><article><small>Concluído</small><strong>{pct}%</strong><progress value={completed.size} max={Math.max(lessons.length,1)} aria-label="Progresso do curso"/><span>{completed.size} de {lessons.length} aulas</span></article></div></section>:
+        <section className="student-welcome"><div><div className="eyebrow">GAIN FOX ACADEMY</div><h1>Olá, {profile.full_name||user.email}.</h1><p>Aprenda a operar do jeito certo, analisando o cenário correto.</p><span className="student-progress-label">{completed.size} de {lessons.length} aulas concluídas</span><progress max={Math.max(lessons.length,1)} value={completed.size} aria-label="Seu progresso"/><p className="gf-sub">Abra o menu para acessar aulas, mercados e mentoria.</p></div><img src="/images/fox.webp" alt="Fox, seu assistente educacional" width="300" height="300"/></section>}
       </div>
     </main>
   );
