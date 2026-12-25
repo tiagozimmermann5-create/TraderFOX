@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
 type Kind="contato"|"trade";
@@ -35,7 +36,7 @@ export default function MentorRoom({userId,displayName,admin,initialKind}:{userI
  };
  return <section className={"mentor-grid"+(admin?" mentor-admin":"")}>
  {admin&&<aside className="mentor-inbox"><h2>Alunos</h2><button className="mentor-secondary" onClick={()=>void loadPeople()}>Atualizar caixa</button>{!inbox.length&&<p>Nenhuma conversa nesta página.</p>}{inbox.map(m=><button key={m.student_id} aria-pressed={student===m.student_id} onClick={()=>{setStudent(m.student_id);setKind(m.kind);setBody("");setSent("")}}><strong>{m.sender_label}</strong><small>{m.kind==="trade"?"Consulta de trade":"Mensagem"} · {new Date(m.created_at).toLocaleDateString("pt-BR")}</small></button>)}<div className="mentor-actions"><button disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-500))}>Anterior</button><button disabled={people.length<500} onClick={()=>setOffset(offset+500)}>Mais</button></div></aside>}
- <div className="mentor-chat"><div className="mentor-tabs"><button aria-pressed={kind==="contato"} onClick={()=>{setKind("contato");setBody("");setSent("")}}>Contato direto</button><button aria-pressed={kind==="trade"} onClick={()=>{setKind("trade");setBody("");setSent("")}}>Consulta individual de trade</button></div>
+ <div className="mentor-chat"><div className="mentor-tabs"><button aria-pressed={kind==="contato"} onClick={()=>{setKind("contato");setBody("");setSent("")}}>Contato direto</button><button aria-pressed={kind==="trade"} onClick={()=>{setKind("trade");setBody("");setSent("")}}>Consulta individual de trade</button><Link className="mentor-tab-link" href="/mentoria?tab=ai">Fox AI</Link></div>
  <div className="mentor-conversation"><div className="mentor-chathead"><div><h2>{kind==="trade"?"Revisão de operações":"Conversa privada"}</h2><small>Somente aluno e administração · últimas 100 mensagens</small></div><button type="button" className="mentor-secondary" onClick={()=>void refresh()}>Atualizar</button></div>
  {error&&<p role="alert" className="mentor-error">{error}</p>}
  {admin&&!student?<p className="mentor-empty">Selecione um aluno na caixa de entrada.</p>:loading?<p className="mentor-empty">Carregando conversa…</p>:rows.length===0?<p className="mentor-empty">Nenhuma mensagem nesta sala. Inicie uma conversa.</p>:<div className="mentor-messages">{rows.map(m=><article key={m.id} className={m.author_id===userId?"mine":""}><div><strong>{m.author_id===m.student_id?m.sender_label:"Mentor"}</strong><time>{new Date(m.created_at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</time></div><p>{m.body}</p></article>)}</div>}
