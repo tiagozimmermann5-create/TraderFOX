@@ -3,9 +3,9 @@ import {useCallback,useEffect,useMemo,useState} from "react";
 import {createClient} from "@/lib/supabase/client";
 type Kind="contato"|"trade";
 type Msg={id:string;student_id:string;author_id:string;kind:Kind;sender_label:string;body:string;created_at:string};
-export default function MentorRoom({userId,displayName,admin}:{userId:string;displayName:string;admin:boolean}){
+export default function MentorRoom({userId,displayName,admin,initialKind}:{userId:string;displayName:string;admin:boolean;initialKind:Kind}){
  const db=useMemo(()=>createClient(),[]);
- const [kind,setKind]=useState<Kind>("contato"),[rows,setRows]=useState<Msg[]>([]),[people,setPeople]=useState<Msg[]>([]),[student,setStudent]=useState(admin?"":userId),[body,setBody]=useState(""),[asset,setAsset]=useState("XAUUSD"),[side,setSide]=useState("Compra"),[tf,setTf]=useState("M5"),[entry,setEntry]=useState(""),[exit,setExit]=useState(""),[risk,setRisk]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[sent,setSent]=useState(""),[offset,setOffset]=useState(0);
+ const [kind,setKind]=useState<Kind>(initialKind),[rows,setRows]=useState<Msg[]>([]),[people,setPeople]=useState<Msg[]>([]),[student,setStudent]=useState(admin?"":userId),[body,setBody]=useState(""),[asset,setAsset]=useState("XAUUSD"),[side,setSide]=useState("Compra"),[tf,setTf]=useState("M5"),[entry,setEntry]=useState(""),[exit,setExit]=useState(""),[risk,setRisk]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[sent,setSent]=useState(""),[offset,setOffset]=useState(0);
  const loadPeople=useCallback(async()=>{
    if(!admin)return;
    // Only student-authored rows identify inbox owners; messages remain governed by RLS.

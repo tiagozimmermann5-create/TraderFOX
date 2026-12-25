@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import LogoutButton from "./logout-button";
 import { MarketTape, MarketTerminal } from "../market-terminal";
 import { ChartReplay, LessonLab } from "./lesson-lab";
+import { CourseModule, CourseLesson } from "./course-disclosure";
 
 type Series = {name:string; values:number[]; color:string};
 type MarketZone = {start:number;end:number;low:number;high:number;label:string;detail:string;color:string};
@@ -151,7 +152,7 @@ function Chart({g}:{g:Graph}) {
     </svg><small>{g.note}</small></figure>;
 }
 
-function Course({lessons,audioIds}:{lessons:Lesson[];audioIds:Set<string>}) {
+function Course({lessons,audioIds,completed,userId}:{lessons:Lesson[];audioIds:Set<string>;completed:Set<string>;userId:string}) {
   const groups=Array.from(new Set(lessons.map(l=>l.module_order)));
   const tracks=[
     {id:"capital",title:"Gestão de Ativos e Capital",description:"Ativos internacionais, dimensionamento, risco e preservação de capital.",modules:[2,7]},
@@ -171,10 +172,8 @@ function Course({lessons,audioIds}:{lessons:Lesson[];audioIds:Set<string>}) {
     {tracks.filter(t=>lessons.some(l=>t.modules.includes(l.module_order))).map(t=><section className="gf-track-section" key={t.id} id={t.id}><h2>{t.title}</h2><p className="gf-sub">{t.description}</p>
     {t.modules.filter(n=>groups.includes(n)).map(order=>{
       const group=lessons.filter(l=>l.module_order===order);
-      return <details className="gf-module" key={order}>
-        <summary><span>{String(order).padStart(2,"0")} — {group[0].module_title}</span><small>{group.length} aulas</small></summary>
-        {group.map(l=><details className="gf-lesson" key={l.id} open={undefined}>
-          <summary><h3>{l.lesson_order}. {l.title}</h3></summary>
+      return <CourseModule key={order} title={group[0].module_title} count={group.length}>
+        {group.map(l=><CourseLesson key={l.id} id={l.id} title={l.title} userId={userId} completed={completed.has(l.id)}>
           <div className="gf-lesson-body"><p><strong>O que é:</strong> {l.summary}</p><p><strong>Como interpretar:</strong> {l.method}</p>
           {Array.isArray(l.rationale)&&l.rationale.length>0&&<section className="gf-rationale"><h4>Racional de interpretação</h4><dl>{l.rationale.map(([label,meaning],index)=><div className="gf-rationale-row" key={index}><dt>{label}</dt><dd>{meaning}</dd></div>)}</dl></section>}
           <div className="gf-example"><p><strong>Na prática:</strong> {l.example}</p></div>
@@ -182,8 +181,8 @@ function Course({lessons,audioIds}:{lessons:Lesson[];audioIds:Set<string>}) {
           <LessonLab id={l.id}/>
           {l.graph&&<details className="gf-visual" open><summary>Exemplo no gráfico — clique para recolher</summary><ChartReplay><Chart g={l.graph}/></ChartReplay></details>}
           <details className="gf-quiz"><summary>Teste rápido: {l.question}</summary><p>{l.answer}</p></details>
-        </div></details>)}
-      </details>;
+        </div></CourseLesson>)}
+      </CourseModule>;
     })}</section>)}
     <p className="gf-sub">Exemplos educacionais, não são sinais nem recomendações individuais. CFD e Forex alavancados podem causar perdas. Preços, amplitudes, contratos de CFD e gráficos de exemplo são hipotéticos, salvo indicação expressa em contrário. Consulte as especificações atuais do seu símbolo e os termos vigentes da sua mesa.</p>
     <details className="gf-sources"><summary>Referências para aprofundamento</summary><ul>
@@ -262,6 +261,10 @@ export default async function AlunoPage() {
   const lessons=(data??[]) as Lesson[];
   const {data:audioRows}=await supabase.from("gainfox_lesson_audio").select("lesson_id");
   const audioIds=new Set<string>((audioRows??[]).map(row=>row.lesson_id));
+  const {data:progressRows}=await supabase.from("gainfox_lesson_progress").select("lesson_id").eq("student_id",user.id);
+  const completed=new Set<string>((progressRows??[]).map(row=>row.lesson_id));
+  const pct=lessons.length?Math.round(completed.size/lessons.length*100):0;
+  const moduleCount=new Set(lessons.map(l=>l.module_order)).size;
   return (
     <main className="gf-course">
       <style>{styles}</style>
@@ -269,11 +272,36 @@ export default async function AlunoPage() {
         <a className="logo" href="/">GAIN<span>FOX</span></a>
         <div className="gf-top">{profile.role==="admin"&&<Link className="btn" href="/admin">Painel administrativo</Link>}<LogoutButton/></div>
       </header>
-      <section className="gf-student-hero"><div className="eyebrow">GAIN FOX ACADEMY · ÁREA DO ALUNO</div><h1>Olá, {profile.full_name || user.email}.</h1><p>Escolha sua trilha de formação e explore os laboratórios de mercado.</p></section>
-      <div className="gf-student-actions"><Link href="/mentoria" className="btn">Sala do mentor · contato e revisão de trades</Link><a href="#grafico" className="btn secondary">Laboratórios gráficos</a></div><MarketTape/><details className="gf-student-market"><summary>Terminal de mercado — abrir gráfico</summary><MarketTerminal/></details>
-      {courseError || lessons.length===0
-        ? <div className="notice" role="status">Acesso ativo. O conteúdo do curso ainda não está disponível. Entre em contato com o administrador.</div>
-        : <Course lessons={lessons} audioIds={audioIds}/>}
+      <div className="academy-dashboard">
+        <aside className="academy-dash-nav">
+          <div className="dash-menu-label">MINHA ACADEMIA</div>
+          <nav aria-label="Navegação do aluno">
+            <a href="#inicio">Visão geral</a>
+            <a href="#curso">Minhas aulas</a>
+            <a href="#capital">Gestão de ativos e capital</a>
+            <a href="#psicologia">Psicologia do Trader</a>
+            <a href="#macro">Macroeconomia</a>
+            <a href="#grafico">Análise gráfica e Price Action</a>
+            <a href="#indicadores">Indicadores técnicos</a>
+            <a href="#corretoras">Corretoras e mesas</a>
+            <a href="#mercado-aluno">Terminal de mercado</a>
+            <a href="/mentoria">Contato com o mentor</a>
+            <a href="/mentoria?tab=trade">Consulta de trades</a>
+          </nav>
+          <div className="dash-nav-foot">GAIN FOX · TRADING ACADEMY</div>
+        </aside>
+        <div className="academy-dash-content">
+          <section className="gf-student-hero" id="inicio"><div className="eyebrow">SUA FORMAÇÃO EM MERCADOS INTERNACIONAIS</div><h1>Olá, {profile.full_name || user.email}.</h1><p>Aprenda a operar do jeito certo, analisando o cenário correto.</p><div className="dash-hero-buttons"><a href="#curso" className="btn">Acessar minhas aulas</a><Link href="/mentoria" className="btn secondary">Falar com o mentor</Link></div></section>
+          <div className="dash-stat-grid"><article><small>Minha formação</small><strong>{lessons.length}</strong><span>Aulas disponíveis</span></article><article><small>Conteúdo</small><strong>{moduleCount}</strong><span>Módulos</span></article><article><small>Narrações gravadas</small><strong>{audioIds.size}</strong><span>Aulas com áudio</span></article><article><small>Meu progresso</small><strong>{pct}%</strong><progress value={completed.size} max={Math.max(lessons.length,1)} aria-label="Progresso do curso"/><span>{completed.size} de {lessons.length} aulas concluídas</span></article></div>
+          <div className="dash-quick-grid"><Link href="/mentoria" className="dash-quick-card"><span className="quick-icon" aria-hidden="true">◉</span><div><h2>Mentoria privada</h2><p>Envie dúvidas e consulte suas respostas.</p></div><span aria-hidden="true">→</span></Link><Link href="/mentoria?tab=trade" className="dash-quick-card"><span className="quick-icon" aria-hidden="true">▥</span><div><h2>Consulta de trades</h2><p>Envie sua operação para revisão individual.</p></div><span aria-hidden="true">→</span></Link></div>
+          <section id="mercado-aluno" className="dash-market"><h2>Terminal de mercado</h2><MarketTape/><details className="gf-student-market"><summary>Abrir gráficos dos ativos</summary><MarketTerminal/></details></section>
+          <section id="curso" className="dash-course"><div className="dash-section-head"><div><span className="eyebrow">TRILHAS DE APRENDIZAGEM</span><h2>Minhas aulas</h2></div><span>Escolha uma trilha</span></div>
+          {courseError || lessons.length===0
+            ? <div className="notice" role="status">Acesso ativo. O conteúdo do curso ainda não está disponível. Entre em contato com o administrador.</div>
+            : <Course lessons={lessons} audioIds={audioIds} completed={completed} userId={user.id}/>}
+          </section>
+        </div>
+      </div>
     </main>
   );
 }
