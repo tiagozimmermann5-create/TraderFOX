@@ -1,5 +1,6 @@
 "use client";
 
+import { PatternsLab, MultiTimeLab, ShipLab, SmartMoneyLab, StructureWorkshop } from "./market-workshop";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 type Candle = {o:number; h:number; l:number; c:number};
@@ -272,12 +273,12 @@ function MovingAverageLab(){
   const all=useMemo(()=>Array.from({length:284},(_,i)=>100+i*.05+Math.sin(i*.16)*2+Math.sin(i*.91)*.45+(i>231?(i-231)*.14:0)-(i>263?(i-263)*.28:0)),[]);
   const r=useReplay(72,72);
   const from=212,view=all.slice(from), moving=periods.map(p=>mode==="EMA"?ema(all,p):all.map((_,i)=>i+1<p?Number.NaN:all.slice(i-p+1,i+1).reduce((a,b)=>a+b,0)/p));
-  const min=Math.min(...view,...moving.flatMap(a=>a.slice(from))),max=Math.max(...view,...moving.flatMap(a=>a.slice(from))),x=(i:number)=>35+i*6.8,y=(v:number)=>20+(max-v)/(max-min)*157;
+  const min=Math.min(...view,...moving.flatMap(a=>a.slice(from)))-.45,max=Math.max(...view,...moving.flatMap(a=>a.slice(from)))+.45,x=(i:number)=>35+i*6.8,y=(v:number)=>20+(max-v)/(max-min)*157;
   return <section className="gf-lab"><style>{css}</style><h4>Médias móveis — 9, 14, 21, 50 e 200</h4><p>Compare a média exponencial (EMA), que dá mais peso aos preços recentes, com a aritmética (SMA), que dá o mesmo peso a cada período.</p>
   <div className="gf-controls">{(["EMA","SMA"] as const).map(m=><button type="button" key={m} aria-pressed={mode===m} onClick={()=>setMode(m)}>{m}</button>)}</div>
   <div className="gf-controls">{periods.map((p,i)=><span key={p} style={{color:colors[i],fontSize:13,fontWeight:"bold"}}>{p===50?"⋯":"━"} {mode} {p}</span>)}</div>
   <svg viewBox="0 0 550 207" role="img" aria-label={"Preço hipotético e médias "+mode}><rect width="550" height="207" rx="8" fill="#0b1518"/>{[0,1,2,3].map(i=><line key={i} x1="35" x2="520" y1={20+i*52.3} y2={20+i*52.3} stroke={GRID} strokeDasharray="3 4"/>)}
-  <polyline points={view.slice(0,r.step).map((v,i)=>x(i)+","+y(v)).join(" ")} fill="none" stroke="#48d5a1" strokeWidth="1.7"/>
+  {view.slice(0,r.step).map((v,i)=>{const o=i?view[i-1]:v-.1,hi=Math.max(o,v)+.16,lo=Math.min(o,v)-.15,c=v>=o?GREEN:RED;return <g key={i}><line x1={x(i)} x2={x(i)} y1={y(hi)} y2={y(lo)} stroke={c}/><rect x={x(i)-2.1} y={Math.min(y(o),y(v))} width="4.2" height={Math.max(1,Math.abs(y(o)-y(v)))} fill={c}/></g>})}
   {moving.map((series,i)=><polyline key={periods[i]} points={series.slice(from,from+r.step).map((v,j)=>x(j)+","+y(v)).join(" ")} fill="none" stroke={colors[i]} strokeWidth={periods[i]===50?3.5:2} strokeDasharray={periods[i]===50?"2 6":undefined} strokeLinecap="round"/>)}
   <text x="275" y="197" textAnchor="middle" fill={MUTED} fontSize="12">Preço hipotético em sequência de períodos</text></svg>
   <ReplayControls r={r} total={72} label="Período"/><p className="gf-note">A EMA usa fator 2/(n+1); a SMA calcula a média dos n fechamentos. Quanto maior o período, mais suave e atrasada tende a ser a média. Cruzamentos devem ser interpretados junto à estrutura; não garantem uma operação lucrativa.</p></section>;
@@ -311,7 +312,11 @@ function TrendlineLab(){
 
 export function LessonLab({id}:{id:string}) {
   if(id==="gf-v2-04-11")return <TrendlineLab/>;
-  if(id==="gf-v2-05-04")return <MovingAverageLab/>;
+  if(id==="gf-v2-05-04")return <><MovingAverageLab/><ShipLab/></>;
+  if(id==="gf-v2-04-01")return <PatternsLab/>;
+  if(id==="gf-v2-04-06")return <MultiTimeLab/>;
+  if(id==="gf-v2-04-12")return <SmartMoneyLab/>;
+  if(id==="gf-v2-04-13")return <StructureWorkshop/>;
   if(econFlows[id])return <FlowLab id={id}/>;
   if(id==="gf-v2-06-20")return <CarryLab/>;
   if(id==="gf-v2-08-05"||id==="gf-v2-08-08")return <PropRiskLab initialFirm="enhanced"/>;
@@ -325,3 +330,4 @@ export function LessonLab({id}:{id:string}) {
   if(["gf-v2-06-02","gf-v2-06-03","gf-v2-06-04","gf-v2-06-06","gf-v2-06-07","gf-v2-06-09","gf-v2-06-11","gf-v2-06-13"].includes(id))return <MacroLab/>;
   return null;
 }
+

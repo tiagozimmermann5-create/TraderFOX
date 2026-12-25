@@ -20,7 +20,7 @@ type Lesson = {
 export const dynamic = "force-dynamic";
 const chartBg="#101b20", grid="#35464a", ink="#b5c5c6";
 const styles=`
-.gf-course{max-width:1120px;width:100%;margin:auto;padding:24px 18px 56px;color:#e9efec;box-sizing:border-box}
+.gf-course{max-width:1600px;width:100%;margin:auto;padding:24px clamp(15px,3vw,50px) 56px;color:#e9efec;box-sizing:border-box}
 .gf-course *{box-sizing:border-box}
 .gf-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .gf-course h1{font-size:clamp(24px,5vw,38px);line-height:1.15;margin:20px 0 8px}
@@ -60,7 +60,7 @@ const styles=`
 .gf-zone-key i{flex:0 0 12px;width:12px;height:12px;margin-top:4px;border-radius:2px}
 .gf-chart{margin:14px 0;background:#101b20;border:1px solid #35464a;border-radius:12px;padding:12px;overflow:hidden}
 .gf-chart figcaption{font-size:15px;font-weight:700;margin:0 0 6px}
-.gf-chart svg{display:block;width:100%;height:auto;max-width:650px;margin:auto}
+.gf-chart svg{display:block;width:100%;height:auto;max-width:1000px;margin:auto}
 .gf-chart small{font-size:12px;color:#b5c5c6;display:block;line-height:1.5;margin:8px 0 0}
 .gf-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px;margin:8px 0;color:#d9e4df}
 .gf-legend span{display:flex;gap:6px;align-items:center}.gf-legend i{width:10px;height:10px;border-radius:2px}
@@ -75,7 +75,12 @@ const styles=`
 function MarketChart({g}:{g:Graph}) {
   const candles=g.candles??[], zones=g.zones??[], markers=g.markers??[], levels=g.levels??[];
   if(candles.length<2)return null;
-  const vals=[...candles.flat(),...zones.flatMap(z=>[z.low,z.high]),...levels.map(([v])=>v),...markers.map(m=>m.price)];
+  const periods=[9,14,21,50,200],colors=["#3b9bff","#ff535e","#f5d84e","#b389ef","#ffffff"];
+  const first=candles[0][0],trend=candles.at(-1)![3]>=first?1:-1;
+  const syntheticHistory=Array.from({length:220},(_,i)=>first-trend*(220-i)*.014+Math.sin(i*.2)*.05);
+  const closes=[...syntheticHistory,...candles.map(c=>c[3])];
+  const averages=periods.map(p=>{let prev=closes[0];return closes.map(c=>prev=prev+2/(p+1)*(c-prev)).slice(-candles.length)});
+  const vals=[...candles.flat(),...averages.flat(),...zones.flatMap(z=>[z.low,z.high]),...levels.map(([v])=>v),...markers.map(m=>m.price)];
   const baseLow=Math.min(...vals),baseHigh=Math.max(...vals),pad=(baseHigh-baseLow||1)*.12;
   const low=baseLow-pad,high=baseHigh+pad;
   const x=(i:number)=>60+i*450/(candles.length-1);
@@ -84,6 +89,7 @@ function MarketChart({g}:{g:Graph}) {
   const format=(v:number)=>v.toLocaleString("pt-BR",{maximumFractionDigits:1});
   return <figure className="gf-chart">
     <figcaption>{g.title}</figcaption>
+    <div className="gf-legend">{periods.map((p,i)=><span key={p} style={{color:colors[i]}}>{p===50?"⋯":"━"} EMA {p}</span>)}</div>
     <svg viewBox="0 0 595 264" role="img" aria-label={g.title}>
       <rect width="595" height="264" rx="8" fill={chartBg}/>
       {[0,1,2,3,4].map(i=>{const v=high-(high-low)*i/4;return <g key={i}><line x1="53" x2="519" y1={y(v)} y2={y(v)} stroke={grid} strokeDasharray="4 5"/><text x="47" y={y(v)+4} textAnchor="end" fontSize="11" fill={ink}>{format(v)}</text></g>})}
@@ -93,12 +99,13 @@ function MarketChart({g}:{g:Graph}) {
       </g>})}
       {levels.map(([v,label],i)=><g key={i}><line x1="53" x2="519" y1={y(v)} y2={y(v)} stroke="#d8dce5" strokeDasharray="6 4" opacity=".8"/><text x="525" y={y(v)+4} fontSize="10" fill="#e9efec">{label}</text></g>)}
       {candles.map(([o,h,l,c],i)=>{const color=c>=o?"#3dd6a2":"#fa777d";return <g key={i}><line x1={x(i)} x2={x(i)} y1={y(h)} y2={y(l)} stroke={color} strokeWidth="2"/><rect x={x(i)-width/2} y={Math.min(y(o),y(c))} width={width} height={Math.max(2,Math.abs(y(o)-y(c)))} rx="1" fill={color}/></g>})}
+      {averages.map((a,i)=><polyline key={periods[i]} points={a.map((v,j)=>x(j)+","+y(v)).join(" ")} stroke={colors[i]} strokeWidth={i===3?3.4:1.7} strokeDasharray={i===3?"2 6":undefined} strokeLinecap="round" fill="none"/>)}
       {markers.map((m,i)=>{const px=x(m.at),py=y(m.price),cy=Math.max(14,py-17);return <g key={i}><line x1={px} x2={px} y1={py} y2={cy+8} stroke="#e9efec" strokeWidth="1.5"/><circle cx={px} cy={py} r="2.8" fill="#f8faf9"/><circle cx={px} cy={cy} r="9" fill="#f0f3e9" stroke={chartBg} strokeWidth="1.4"/><text x={px} y={cy+4} textAnchor="middle" fontSize="11" fontWeight="bold" fill="#132125">{i+1}</text></g>})}
       <text x="285" y="252" textAnchor="middle" fontSize="11" fill={ink}>Sequência de candles →</text>
     </svg>
     <div className="gf-zone-key">{zones.map((z,i)=><span key={i}><i style={{background:z.color}}/><span><strong>{z.label}</strong> — {z.detail}</span></span>)}</div>
     <ol className="gf-market-key" aria-label="Explicação das sinalizações">{markers.map((m,i)=><li key={i}><b>{i+1}</b><span>{m.detail}</span></li>)}</ol>
-    <small>{g.note}</small>
+    <small>{g.note} As EMAs usam histórico sintético de aquecimento, exclusivamente para ilustrar alinhamento e inclinação.</small>
   </figure>;
 }
 
@@ -150,7 +157,7 @@ function Course({lessons,audioIds}:{lessons:Lesson[];audioIds:Set<string>}) {
     {id:"capital",title:"Gestão de Ativos e Capital",description:"Ativos internacionais, dimensionamento, risco e preservação de capital.",modules:[2,7]},
     {id:"psicologia",title:"Psicologia do Trader",description:"Disciplina, gestão emocional, diário e avaliação.",modules:[10]},
     {id:"macro",title:"Macroeconomia",description:"Sessões, volatilidade, Federal Reserve, juros, PIB e relações internacionais.",modules:[3,6]},
-    {id:"grafico",title:"Análise Gráfica e Price Action",description:"Estrutura, LTA, LTB, SMC e execução técnica.",modules:[4,9]},
+    {id:"grafico",title:"Análise Gráfica e Price Action",description:"Estrutura, LTA, LTB, Elliott, Dow, Supply & Demand, SMC, ICT e execução técnica.",modules:[4,9]},
     {id:"indicadores",title:"Indicadores Técnicos",description:"EMA, SMA, RSI, MACD, Williams %R, ATR, VWAP e confluências.",modules:[5]},
     {id:"corretoras",title:"Corretoras e Mesas Proprietárias",description:"Fundamentos, ordens, custos, modelos de conta, desafios e termos de mesas.",modules:[1,8]},
   ];
@@ -171,7 +178,7 @@ function Course({lessons,audioIds}:{lessons:Lesson[];audioIds:Set<string>}) {
           <div className="gf-lesson-body"><p><strong>O que é:</strong> {l.summary}</p><p><strong>Como interpretar:</strong> {l.method}</p>
           {Array.isArray(l.rationale)&&l.rationale.length>0&&<section className="gf-rationale"><h4>Racional de interpretação</h4><dl>{l.rationale.map(([label,meaning],index)=><div className="gf-rationale-row" key={index}><dt>{label}</dt><dd>{meaning}</dd></div>)}</dl></section>}
           <div className="gf-example"><p><strong>Na prática:</strong> {l.example}</p></div>
-          {audioIds.has(l.id)&&<details className="gf-recorded-audio"><summary>Ouvir narração da aula e análise gráfica</summary><p>Voz de apoio didático em português. Acompanhe o exemplo escrito e a animação ao mesmo tempo.</p><audio controls preload="none" src={"/api/aula-audio/"+l.id}>Seu navegador não oferece reprodução de áudio.</audio></details>}
+          {audioIds.has(l.id)&&<details className="gf-recorded-audio"><summary>Ouvir narração da aula e análise gráfica</summary><p>Voz de apoio didático em português. Acompanhe o exemplo escrito e a animação ao mesmo tempo. {["gf-v2-04-06","gf-v2-04-07","gf-v2-04-08","gf-v2-05-04","gf-v2-04-01"].includes(l.id)&&"Gravação original — consulte também os exemplos e explicações atualizados abaixo."}</p><audio controls preload="none" src={"/api/aula-audio/"+l.id}>Seu navegador não oferece reprodução de áudio.</audio></details>}
           <LessonLab id={l.id}/>
           {l.graph&&<details className="gf-visual" open><summary>Exemplo no gráfico — clique para recolher</summary><ChartReplay><Chart g={l.graph}/></ChartReplay></details>}
           <details className="gf-quiz"><summary>Teste rápido: {l.question}</summary><p>{l.answer}</p></details>
@@ -263,7 +270,7 @@ export default async function AlunoPage() {
         <div className="gf-top">{profile.role==="admin"&&<Link className="btn" href="/admin">Painel administrativo</Link>}<LogoutButton/></div>
       </header>
       <section className="gf-student-hero"><div className="eyebrow">GAIN FOX ACADEMY · ÁREA DO ALUNO</div><h1>Olá, {profile.full_name || user.email}.</h1><p>Escolha sua trilha de formação e explore os laboratórios de mercado.</p></section>
-      <MarketTape/><details className="gf-student-market"><summary>Terminal de mercado — abrir gráfico</summary><MarketTerminal/></details>
+      <div className="gf-student-actions"><Link href="/mentoria" className="btn">Sala do mentor · contato e revisão de trades</Link><a href="#grafico" className="btn secondary">Laboratórios gráficos</a></div><MarketTape/><details className="gf-student-market"><summary>Terminal de mercado — abrir gráfico</summary><MarketTerminal/></details>
       {courseError || lessons.length===0
         ? <div className="notice" role="status">Acesso ativo. O conteúdo do curso ainda não está disponível. Entre em contato com o administrador.</div>
         : <Course lessons={lessons} audioIds={audioIds}/>}

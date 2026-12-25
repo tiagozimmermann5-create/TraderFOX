@@ -31,7 +31,8 @@ export default async function AdminPage() {
         <h1>Alunos e acessos</h1>
         <p>Olá, {profile.full_name || user.email}. Consulte os cadastros e libere o acesso dos alunos após confirmar o pagamento.</p>
       </section>
-      <StudentsTable />
+      <div className="gf-student-actions"><a className="btn" href="/mentoria">Abrir central de mentoria e consultas de trades</a></div><StudentsTable />
     </main>
   );
 }
+
