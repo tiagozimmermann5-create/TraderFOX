@@ -511,3 +511,11 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{o
 .lesson-teacher{display:flex;gap:10px;align-items:center;color:#f2f5f7;font-weight:700;font-size:13px}
 .lesson-teacher img{object-fit:contain;max-width:56px;height:auto}
 .academy-demo .workshop-controls button{background:#e9edf1;color:#1d2126;border:1px solid #f7f9fa;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer}
+/* Neutral UI accents; chart annotations remain distinct. */
+.market-dot{background:#edf1f4}
+.market-kind{background:#353b42;border-color:#69717a}
+.academy-demo .academy-demo-buttons button:last-child{background:#f2f5f7;color:#202429;border-color:#fff}
+.academy-demo-cta>strong,.academy-method-list h3{color:#f4f6f8}
+.mentor-messages article{background:#3a4148;border-color:#666f79}
+.mentor-messages article.mine{background:#282e35;border-color:#626c76}
+.mentor-secondary,.mentor-actions>button:not(.btn){background:#353b42;color:#f4f6f8;border-color:#68717b}
