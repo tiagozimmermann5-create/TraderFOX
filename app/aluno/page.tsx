@@ -126,7 +126,7 @@ function Course({lessons,audioIds,completed,userId,track}:{lessons:Lesson[];audi
     {id:"macro",title:"Macroeconomia",description:"Sessões, volatilidade, Federal Reserve, juros, PIB e relações internacionais.",modules:[3,6]},
     {id:"grafico",title:"Análise Gráfica e Price Action",description:"Estrutura, LTA, LTB, Elliott, Dow, Supply & Demand, SMC, ICT e execução técnica.",modules:[4,9]},
     {id:"indicadores",title:"Indicadores Técnicos",description:"EMA, SMA, RSI, MACD, Williams %R, ATR, VWAP e confluências.",modules:[5]},
-    {id:"corretoras",title:"Corretoras e Mesas Proprietárias",description:"Fundamentos, ordens, custos, modelos de conta, desafios e termos de mesas.",modules:[1,8]},
+    {id:"corretoras",title:"Corretoras e Mesas Proprietárias",description:"Introdução ao day trade, mercados brasileiro e internacional, custos, contas e regras de mesas.",modules:[1,8]},
   ];
   const assigned=new Set(tracks.flatMap(t=>t.modules));
   const other=groups.filter(n=>!assigned.has(n));
@@ -152,6 +152,9 @@ function Course({lessons,audioIds,completed,userId,track}:{lessons:Lesson[];audi
     })}</section>)}
     <p className="gf-sub">Exemplos educacionais, não são sinais nem recomendações individuais. CFD e Forex alavancados podem causar perdas. Preços, amplitudes, contratos de CFD e gráficos de exemplo são hipotéticos, salvo indicação expressa em contrário. Consulte as especificações atuais do seu símbolo e os termos vigentes da sua mesa.</p>
     <details className="gf-sources"><summary>Referências para aprofundamento</summary><ul>
+      <li><a href="https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/dirpf/p-r-irpf-2026-v1-00-2026-04-23.pdf" target="_blank" rel="noopener noreferrer">Receita Federal — IRPF 2026, day trade e renda variável</a></li>
+      <li><a href="https://www.gov.br/fazenda/pt-br/acesso-a-informacao/perguntas-frequentes/tributacao-offshore/perguntas-e-respostas-offshores-in-rfb-2-180-22-05-24.pdf" target="_blank" rel="noopener noreferrer">Receita Federal — aplicações financeiras no exterior</a></li>
+      <li><a href="https://www.b3.com.br/pt_br/noticias/calendario-de-negociacao-da-b3-confira-o-funcionamento-da-bolsa-em-2026.htm" target="_blank" rel="noopener noreferrer">B3 — calendário de negociação</a></li>
       <li><a href="https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/overview" target="_blank" rel="noopener noreferrer">Fidelity — guia de indicadores técnicos</a></li>
       <li><a href="https://www.ecb.europa.eu/euro/intro/html/index.en.html" target="_blank" rel="noopener noreferrer">BCE — introdução do euro</a></li>
       <li><a href="https://indexes.nasdaq.com/Index/Overview/NDX" target="_blank" rel="noopener noreferrer">Nasdaq — Nasdaq-100</a></li>
