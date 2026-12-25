@@ -347,3 +347,48 @@ body{background:radial-gradient(ellipse at 74% 0,#152e55 0%,#071022 48%,#050b18 
 .student-welcome,.track-browser-grid .academy-track-card,.discount-demo{background:linear-gradient(145deg,#233a56,#172332);border-color:#46586d}
 .lesson-window-tabs button[aria-pressed=true],.structure-stages button[aria-pressed=true]{background:#315d92;color:#fff;border-color:#587da7}
 .status-pill.pending{background:#26384e;color:#dce6f2}
+
+
+/* Gfox — paleta das aulas baseada no laboratório de candles.
+   Escopo: somente Minhas aulas. Cores de candles, indicadores e heatmap são didáticas. */
+.gf-course:has(.dash-course){
+  --lesson-surface:#141d2a;
+  --lesson-chart:#0c1524;
+  --lesson-control:#283a4b;
+  --lesson-accent:#a2c5e9;
+  --lesson-border:#43596f;
+  --lesson-ink:#e9f3fd;
+  --lesson-muted:#b6c8d9;
+  color:var(--lesson-ink);
+}
+body:has(.gf-course .dash-course){background:#132340}
+.gf-course .dash-course :is(.academy-track-card,.gf-module,.gf-lab,.market-workshop,.gf-visual,.gf-rationale,.gf-quiz,.gf-recorded-audio){
+  background:var(--lesson-surface);border-color:var(--lesson-border);color:var(--lesson-ink);box-shadow:none;
+}
+.gf-course .dash-course :is(.gf-lesson,.gf-rationale-row,.lesson-window-tabs,.lesson-complete-row){border-color:var(--lesson-border)}
+.gf-course .dash-course :is(h1,h2,h3,h4,.gf-lab h4,.market-workshop h4){color:var(--lesson-ink)}
+.gf-course .dash-course :is(.gf-sub,.gf-note,.gf-chart small,.gf-lab label,.gf-lab .gf-readout span,.gf-lab .gf-calendar small,.gf-sources,.gf-recorded-audio p,.gf-module>summary small){color:var(--lesson-muted)}
+.gf-course .dash-course :is(.gf-example,.gf-rationale h4,.gf-lab .gf-readout>div,.gf-lab .gf-chain span,.structure-stage-note){background:var(--lesson-control);color:var(--lesson-ink);border-color:var(--lesson-border)}
+.gf-course .dash-course :is(.gf-example,.structure-stage-note){border-left-color:var(--lesson-accent)}
+.gf-course .dash-course :is(.gf-visual>summary,.gf-quiz summary,.gf-rationale-row dt,.gf-module>summary:after,.gf-lesson>summary:after,.gf-sources a,.gf-recorded-audio>summary,.gf-lab .gf-calendar button b,.track-back){color:var(--lesson-accent)}
+.gf-course .dash-course .gf-chart{background:var(--lesson-chart);border-color:var(--lesson-border)}
+.gf-course .dash-course .gf-chart svg rect[fill="#101b20"],
+.gf-course .dash-course :is(.gf-chart,.gf-lab,.market-workshop) svg rect[fill="#0b1523"]{fill:var(--lesson-chart)}
+.gf-course .dash-course .gf-chart svg [stroke="#35464a"]{stroke:#263a52}
+.gf-course .dash-course .gf-chart svg [fill="#b5c5c6"]{fill:var(--lesson-muted)}
+.gf-course .dash-course :is(.lesson-window-tabs,.structure-stages,.structure-step-actions,.workshop-controls,.frame-grid,.gf-lab) button:not(.gf-heat button),
+.gf-course .dash-course .btn.secondary{
+  background:var(--lesson-control);color:var(--lesson-ink);border-color:var(--lesson-border);box-shadow:none;
+}
+.gf-course .dash-course :is(.lesson-window-tabs,.structure-stages,.workshop-controls,.frame-grid,.gf-lab) button[aria-pressed=true]:not(.gf-heat button),
+.gf-course .dash-course .gf-lab button.primary,
+.gf-course .dash-course .btn:not(.secondary){
+  background:var(--lesson-accent);color:var(--lesson-chart);border-color:var(--lesson-accent);box-shadow:none;
+}
+.gf-course .dash-course .gf-lab .gf-calendar button[aria-pressed=true] :is(b,small){color:var(--lesson-chart)}
+.gf-course .dash-course .gf-lab .gf-heat button{color:var(--lesson-ink)}
+.gf-course .dash-course .gf-lab .gf-heat button[aria-pressed=true]{outline:2px solid var(--lesson-accent);outline-offset:-2px;color:var(--lesson-ink)}
+.gf-course .dash-course :is(button,a,summary,input):focus-visible{outline:2px solid var(--lesson-accent);outline-offset:2px}
+.gf-course .dash-course :is(.lesson-window-tabs,.structure-stages,.structure-step-actions,.workshop-controls,.frame-grid,.gf-lab) button:not(:disabled):hover{border-color:var(--lesson-accent)}
+.gf-course .dash-course input[type=range],.gf-course .dash-course progress{accent-color:var(--lesson-accent)}
+.gf-course .dash-course .academy-track-card:hover{border-color:var(--lesson-accent)}
