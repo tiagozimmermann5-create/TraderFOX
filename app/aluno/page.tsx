@@ -144,7 +144,7 @@ function Chart({g}:{g:Graph}) {
     </svg><small>{g.note}</small></figure>;
 }
 
-function Course({lessons}:{lessons:Lesson[]}) {
+function Course({lessons,audioIds}:{lessons:Lesson[];audioIds:Set<string>}) {
   const groups=Array.from(new Set(lessons.map(l=>l.module_order)));
   const tracks=[
     {id:"capital",title:"Gestão de Ativos e Capital",description:"Ativos internacionais, dimensionamento, risco e preservação de capital.",modules:[2,7]},
@@ -171,6 +171,7 @@ function Course({lessons}:{lessons:Lesson[]}) {
           <div className="gf-lesson-body"><p><strong>O que é:</strong> {l.summary}</p><p><strong>Como interpretar:</strong> {l.method}</p>
           {Array.isArray(l.rationale)&&l.rationale.length>0&&<section className="gf-rationale"><h4>Racional de interpretação</h4><dl>{l.rationale.map(([label,meaning],index)=><div className="gf-rationale-row" key={index}><dt>{label}</dt><dd>{meaning}</dd></div>)}</dl></section>}
           <div className="gf-example"><p><strong>Na prática:</strong> {l.example}</p></div>
+          {audioIds.has(l.id)&&<details className="gf-recorded-audio"><summary>Ouvir narração da aula e análise gráfica</summary><p>Voz de apoio didático em português. Acompanhe o exemplo escrito e a animação ao mesmo tempo.</p><audio controls preload="none" src={"/api/aula-audio/"+l.id}>Seu navegador não oferece reprodução de áudio.</audio></details>}
           <LessonLab id={l.id}/>
           {l.graph&&<details className="gf-visual" open><summary>Exemplo no gráfico — clique para recolher</summary><ChartReplay><Chart g={l.graph}/></ChartReplay></details>}
           <details className="gf-quiz"><summary>Teste rápido: {l.question}</summary><p>{l.answer}</p></details>
@@ -252,6 +253,8 @@ export default async function AlunoPage() {
     .order("module_order",{ascending:true})
     .order("lesson_order",{ascending:true});
   const lessons=(data??[]) as Lesson[];
+  const {data:audioRows}=await supabase.from("gainfox_lesson_audio").select("lesson_id");
+  const audioIds=new Set<string>((audioRows??[]).map(row=>row.lesson_id));
   return (
     <main className="gf-course">
       <style>{styles}</style>
@@ -263,7 +266,7 @@ export default async function AlunoPage() {
       <MarketTape/><details className="gf-student-market"><summary>Terminal de mercado — abrir gráfico</summary><MarketTerminal/></details>
       {courseError || lessons.length===0
         ? <div className="notice" role="status">Acesso ativo. O conteúdo do curso ainda não está disponível. Entre em contato com o administrador.</div>
-        : <Course lessons={lessons}/>}
+        : <Course lessons={lessons} audioIds={audioIds}/>}
     </main>
   );
 }
