@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect,useRef,useState} from "react";
+import {playTransition} from "./motion-sound";
 
 // An intentionally fictional price series for the public learning demonstration.
 const close=[48,52,49,54,51,57,61,58,55,60,66,63,65,70,67,62,66,72,77,73,79,83,78,86,90,84,88,93,89,96];
@@ -48,9 +49,9 @@ export default function MarketMotion(){
   }
   draw();const resize=new ResizeObserver(draw);resize.observe(c);return()=>resize.disconnect();
  },[scene,visible]);
- function play(){if(running){setRunning(false);return}if(reduced){setVisible(close.length);return}if(visible>=close.length)setVisible(1);setRunning(true)}
+ function play(){if(running){setRunning(false);return}if(reduced){setVisible(close.length);return}if(visible>=close.length)setVisible(1);playTransition();setRunning(true)}
  return <section className="gt-motion-lab" aria-label="Demonstração animada de análise gráfica">
-  <div className="gt-motion-copy"><span className="gt-kicker">Aprendizado na prática</span><h2>Do contexto à decisão.</h2><p>Explore três formas de observar o mesmo gráfico. Os exemplos são hipotéticos e não representam cotações reais.</p><div className="gt-motion-tabs" role="group" aria-label="Escolha uma demonstração">{scenes.map((s,i)=><button key={s.title} type="button" onClick={()=>{setScene(i);setRunning(false);setVisible(close.length)}} aria-pressed={i===scene}>{s.title}</button>)}</div><p className="gt-motion-caption" aria-live="polite">{scenes[scene].description}</p><button type="button" className="gt-button gt-secondary" onClick={play} disabled={reduced}>{running?"Ⅱ Pausar gráfico":"▶ Reproduzir exemplo"}</button>{reduced&&<small className="gt-motion-reduced">Modo de movimento reduzido ativo.</small>}</div>
+  <div className="gt-motion-copy"><span className="gt-kicker">Aprendizado na prática</span><h2>Do contexto à decisão.</h2><p>Explore três formas de observar o mesmo gráfico. Os exemplos são hipotéticos e não representam cotações reais.</p><div className="gt-motion-tabs" role="group" aria-label="Escolha uma demonstração">{scenes.map((s,i)=><button key={s.title} type="button" onClick={()=>{playTransition();setScene(i);setRunning(false);setVisible(close.length)}} aria-pressed={i===scene}>{s.title}</button>)}</div><p className="gt-motion-caption" aria-live="polite">{scenes[scene].description}</p><button type="button" className="gt-button gt-secondary" onClick={play} disabled={reduced}>{running?"Ⅱ Pausar gráfico":"▶ Reproduzir exemplo"}</button>{reduced&&<small className="gt-motion-reduced">Modo de movimento reduzido ativo.</small>}</div>
   <div className="gt-motion-screen"><div className="gt-motion-screen-head"><span><i/> Gráfico ilustrativo</span><span>Simulação educacional</span></div><canvas ref={canvas} role="img" aria-label={"Evolução hipotética de velas japonesas. "+scenes[scene].description}/><div className="gt-motion-screen-foot"><span>Preço × tempo</span><div className="gt-motion-track"><i style={{width:`${visible/close.length*100}%`}}/></div><span>{Math.round(visible/close.length*100)}%</span></div></div>
  </section>
 }

@@ -4,7 +4,7 @@ export const runtime="nodejs";
 
 export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){
  const {id}=await params;
- if(!/^gf-v2-\d{2}-\d{2}$/.test(id))return new Response("Não encontrado",{status:404});
+ if(!/^(?:gf-v2-\d{2}-\d{2}|gt-[a-z]+)$/.test(id))return new Response("Não encontrado",{status:404});
  const supabase=await createClient();
  const {data:{user}}=await supabase.auth.getUser();
  if(!user)return new Response("Acesso restrito",{status:401,headers:{"Cache-Control":"private, no-store"}});
@@ -29,3 +29,4 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
  headers["Content-Length"]=String(size);
  return new Response(audio,{status:200,headers});
 }
+

@@ -75,7 +75,7 @@ function passages(text:string){
  }
  return pieces;
 }
-export default function LessonAudio({text}:{text:string}){
+function BrowserLessonAudio({text}:{text:string}){
  const [state,setState]=useState<Playback>("idle"),[available,setAvailable]=useState(false),[voices,setVoices]=useState<SpeechSynthesisVoice[]>([]);
  const [prefs,setPrefs]=useState<Preferences>({voice:"auto",rate:defaultRate}),[notice,setNotice]=useState(""),[progress,setProgress]=useState({current:0,total:0}),[preview,setPreview]=useState(false);
  const utterance=useRef<SpeechSynthesisUtterance|null>(null),timer=useRef<number|null>(null),queue=useRef<string[]>([]),cursor=useRef(0),phase=useRef<Playback>("idle"),run=useRef(0);
@@ -125,6 +125,7 @@ export default function LessonAudio({text}:{text:string}){
   synth.speak(u);
  }
  function start(sample=false){
+ document.querySelectorAll<HTMLAudioElement>("audio[data-narration]").forEach(a=>a.pause());
   if(!available)return;
   // A separate narration (e.g. the tutorial or a candle example) stops when another starts.
   if(currentPlayer)currentPlayer();
@@ -149,7 +150,7 @@ export default function LessonAudio({text}:{text:string}){
  const selected=voices.find(v=>v.voiceURI===prefs.voice)??voices[0];
  const quality=selected?isNatural(selected)?"Voz natural / online disponível":"Voz do dispositivo":voices.length===0?"Buscando vozes em português":"Voz padrão";
  return <section className="gt-audio gt-professor-audio">
-  <div><h4>Audiobook · voz do professor</h4><p>Português, ritmo tranquilo e pausas didáticas.</p></div>
+  <div><h4>Leitura integral · voz do dispositivo</h4><p>Leitura automática pelo navegador; a qualidade depende do aparelho.</p></div>
   <div className="gt-actions"><button type="button" className="gt-button" onClick={play} disabled={!available||state==="playing"}>{state==="paused"?"▶ Retomar":"▶ Ouvir aula"}</button><button type="button" className="gt-button gt-secondary" disabled={state!=="playing"} onClick={pause}>Pausar</button><button type="button" className="gt-button gt-secondary" disabled={state==="idle"} onClick={()=>stop()}>Parar</button></div>
   <div style={{display:"grid",width:"100%",gap:7}}>
    {state!=="idle"&&progress.total>0&&<div style={{display:"flex",gap:10,alignItems:"center"}}><progress aria-label="Progresso do áudio" max={progress.total} value={progress.current-1} style={{width:"100%",accentColor:"#9ed8ff"}}/><small style={{width:"auto",whiteSpace:"nowrap"}}>{progress.current}/{progress.total}</small></div>}
@@ -165,4 +166,11 @@ export default function LessonAudio({text}:{text:string}){
   </div>
   <small role="status">{!available?"Este navegador não oferece síntese de voz. O conteúdo continua disponível em texto.":notice||(state==="playing"?(preview?"Testando a voz…":"Reproduzindo narração…"):state==="paused"?"Pausado.":quality+(selected?" · "+selected.name:""))}</small>
  </section>
+}
+
+
+export default function LessonAudio({text,lessonId}:{text:string;lessonId?:string}){
+ const [failed,setFailed]=useState(false),[paused,setPaused]=useState(true);
+ if(!lessonId)return <BrowserLessonAudio text={text}/>;
+ return <div className="gt-lesson-audio-group">{!failed?<section className="gt-audio gt-recorded-audio"><div><span className="gt-kicker">Narração original · Gfoxtrader</span><h4>Resumo narrado da aula</h4><p>Voz masculina brasileira. Escute a introdução em estilo de documentário; a aula completa está abaixo.</p></div><audio controls preload="none" src={"/api/aula-audio/"+encodeURIComponent(lessonId)} data-narration="true" data-paused={paused} onPlay={()=>{if("speechSynthesis" in window)window.speechSynthesis.cancel();setPaused(false)}} onPause={()=>setPaused(true)} onEnded={()=>setPaused(true)} onError={()=>setFailed(true)}/></section>:<p className="gt-note">A gravação desta aula ainda não está disponível. Use a leitura integral abaixo.</p>}<details><summary>Leitura integral alternativa (voz do dispositivo)</summary><BrowserLessonAudio text={text}/></details></div>;
 }

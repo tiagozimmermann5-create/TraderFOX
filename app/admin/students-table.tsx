@@ -16,6 +16,9 @@ export default function StudentsTable() {
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [search,setSearch]=useState("");
+  const [status,setStatus]=useState("all");
+  const filtered=students.filter(s=>(s.full_name+" "+s.email).toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))&&(status==="all"||(status==="active"?s.access_granted:status==="refused"?s.review_status==="refused":!s.access_granted&&s.review_status!=="refused")));
 
   const loadStudents = useCallback(async () => {
     setLoading(true);
@@ -48,18 +51,20 @@ export default function StudentsTable() {
         </button>
       </div>
 
+      <div className="gt-admin-filters"><strong>{students.length} cadastrados · {students.filter(s=>s.access_granted).length} liberados · {students.filter(s=>!s.access_granted&&s.review_status!=="refused").length} pendentes</strong><label>Buscar aluno<input className="field" type="search" placeholder="Nome ou e-mail" value={search} onChange={e=>setSearch(e.target.value)}/></label><label>Situação<select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">Todos</option><option value="active">Liberados</option><option value="pending">Pendentes</option><option value="refused">Recusados</option></select></label></div>
+      <p className="admin-footnote">As senhas são protegidas e não ficam visíveis no painel. Os alunos podem solicitar recuperação pelo e-mail cadastrado.</p>
       {error && <div className="admin-error">{error}</div>}
 
       {loading ? (
         <p className="admin-empty">Carregando alunos...</p>
-      ) : students.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <p className="admin-empty">Nenhum aluno encontrado.</p>
       ) : (
         <div className="admin-table-wrap">
           <table className="admin-table">
             <thead><tr><th>Aluno</th><th>E-mail</th><th>Cadastro</th><th>Acesso</th><th>Ação</th></tr></thead>
             <tbody>
-              {students.map((student) => (
+              {filtered.map((student) => (
                 <tr key={student.id}>
                   <td>{student.full_name || "Nome não informado"}</td>
                   <td>{student.email || "—"}</td>
@@ -82,3 +87,4 @@ export default function StudentsTable() {
     </section>
   );
 }
+

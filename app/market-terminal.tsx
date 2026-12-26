@@ -7,6 +7,12 @@ const assets = [
   {code:"EURUSD",name:"Euro / dólar",symbol:"OANDA:EURUSD",kind:"Forex"},
   {code:"USOIL",name:"Petróleo WTI",symbol:"TVC:USOIL",kind:"Commodity · referência"},
   {code:"NAS100",name:"Nasdaq 100",symbol:"FOREXCOM:NSXUSD",kind:"CFD de índice"},
+  {code:"USDJPY",name:"Dólar / iene",symbol:"OANDA:USDJPY",kind:"Forex"},
+  {code:"USDCHF",name:"Dólar / franco suíço",symbol:"OANDA:USDCHF",kind:"Forex"},
+  {code:"AUDUSD",name:"Dólar australiano / dólar",symbol:"OANDA:AUDUSD",kind:"Forex"},
+  {code:"USDCAD",name:"Dólar / dólar canadense",symbol:"OANDA:USDCAD",kind:"Forex"},
+  {code:"NZDUSD",name:"Dólar neozelandês / dólar",symbol:"OANDA:NZDUSD",kind:"Forex"},
+  {code:"EURJPY",name:"Euro / iene",symbol:"OANDA:EURJPY",kind:"Forex"},
   {code:"GBPUSD",name:"Libra / dólar",symbol:"OANDA:GBPUSD",kind:"Forex"},
   {code:"UK100",name:"Londres · FTSE 100",symbol:"FOREXCOM:UK100",kind:"CFD de índice"},
   {code:"SP500",name:"S&P 500",symbol:"FOREXCOM:SPXUSD",kind:"CFD de índice"},
@@ -18,6 +24,7 @@ const assets = [
   {code:"NI225",name:"Japão · Nikkei 225",symbol:"TVC:NI225",kind:"Índice de bolsa"},
   {code:"UKX",name:"Reino Unido · FTSE 100",symbol:"TVC:UKX",kind:"Índice de bolsa"},
   {code:"HSI",name:"Hong Kong · Hang Seng",symbol:"TVC:HSI",kind:"Índice de bolsa"},
+  {code:"VIX",name:"Índice de volatilidade",symbol:"TVC:VIX",kind:"Índice de volatilidade"},
   {code:"US10Y",name:"Treasury 10 anos",symbol:"TVC:US10Y",kind:"Rendimento em %",fred:"DGS10"},
   {code:"US02Y",name:"Treasury 2 anos",symbol:"TVC:US02Y",kind:"Rendimento em %",fred:"DGS2"},
   {code:"FED",name:"Taxa efetiva do Fed",symbol:"FRED:DFF",kind:"Taxa diária em %",fred:"DFF"},
@@ -93,4 +100,5 @@ export function BrandRibbon(){
   const [paused,setPaused]=useState(false);
   return <div className="brand-ribbon"><div className="brand-ribbon-viewport"><div className={"brand-ribbon-track"+(paused?" paused":"")}><div className="brand-ribbon-group">{phrases.map(p=><span key={p}>{p}<i aria-hidden="true">✳</i></span>)}</div><div className="brand-ribbon-group" aria-hidden="true">{phrases.map(p=><span key={p}>{p}<i>✳</i></span>)}</div></div></div><button type="button" onClick={()=>setPaused(p=>!p)} aria-pressed={paused}>{paused?"Retomar":"Pausar"} movimento</button></div>;
 }
+
 

@@ -4,6 +4,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import {duration} from "./study-hours";
+import {playTransition} from "../motion-sound";
 type Item={id:string;title:string;module:string;minutes:number;content:ReactNode};
 export default function CourseNavigator({items,completedIds,userId,startId,showCertificate=true}:{items:Item[];completedIds:string[];userId:string;startId?:string;showCertificate?:boolean}){
  const router=useRouter();const explicit=items.findIndex(x=>x.id===startId);const first=items.findIndex(x=>!completedIds.includes(x.id));const [index,setIndex]=useState(explicit>=0?explicit:Math.max(0,first));const [completed,setCompleted]=useState(()=>new Set(completedIds));const [busy,setBusy]=useState(false),[notice,setNotice]=useState("");
@@ -11,13 +12,13 @@ export default function CourseNavigator({items,completedIds,userId,startId,showC
  const item=items[Math.min(index,Math.max(0,items.length-1))];
  useEffect(()=>{setCompleted(new Set(completedIds))},[completedIds]);
  useEffect(()=>{if(explicit>=0){setIndex(explicit);return}try{const saved=sessionStorage.getItem("gt-lesson-"+userId);const i=items.findIndex(x=>x.id===saved);if(i>=0)setIndex(i)}catch{}},[startId,userId]); 
- function move(i:number){if(busy||i<0||i>=items.length)return;setIndex(i);setNotice("");try{sessionStorage.setItem("gt-lesson-"+userId,items[i].id)}catch{};requestAnimationFrame(()=>heading.current?.scrollIntoView({behavior:"smooth",block:"start"}))}
+ function move(i:number){if(busy||i<0||i>=items.length)return;playTransition();setIndex(i);setNotice("");try{sessionStorage.setItem("gt-lesson-"+userId,items[i].id)}catch{};requestAnimationFrame(()=>heading.current?.scrollIntoView({behavior:"smooth",block:"start"}))}
  async function finish(){
   if(!item||busy)return;if(completed.has(item.id)){if(index<items.length-1)move(index+1);return}
   setBusy(true);setNotice("");
   try{const db=createClient();const res=await db.from("gainfox_lesson_progress").insert({student_id:userId,lesson_id:item.id});if(res.error&&res.error.code!=="23505")throw res.error;
    setCompleted(old=>new Set([...old,item.id]));setNotice("Aula concluída. Progresso salvo.");router.refresh();
-   if(index<items.length-1){setIndex(index+1);try{sessionStorage.setItem("gt-lesson-"+userId,items[index+1].id)}catch{};requestAnimationFrame(()=>heading.current?.scrollIntoView({behavior:"smooth",block:"start"}))}
+   if(index<items.length-1){playTransition();setIndex(index+1);try{sessionStorage.setItem("gt-lesson-"+userId,items[index+1].id)}catch{};requestAnimationFrame(()=>heading.current?.scrollIntoView({behavior:"smooth",block:"start"}))}
   }catch{setNotice("Não foi possível salvar seu progresso. Tente novamente.")}finally{setBusy(false)}
  }
  if(!item)return <p role="status">Nenhuma aula disponível no momento.</p>;
@@ -40,3 +41,4 @@ export default function CourseNavigator({items,completedIds,userId,startId,showC
  </article><div style={{marginTop:16}}>{arrows()}</div>
  </section>
 }
+

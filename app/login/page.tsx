@@ -40,6 +40,7 @@ export default function Login() {
         <form onSubmit={handleLogin}>
           <label className="field">E-mail<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" required /></label>
           <label className="field">Senha<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Sua senha" required /></label>
+          <p style={{fontSize:13,textAlign:"right"}}><Link href="/recuperar-senha" style={{color:"var(--green)"}}>Esqueci minha senha</Link></p>
           {message && <p role="alert" style={{ color: "#ff8585", fontSize: 13 }}>{message}</p>}
           <button className="btn" style={{ width: "100%" }} type="submit" disabled={loading}>{loading ? "Entrando..." : "Entrar"}</button>
         </form>
@@ -49,4 +50,5 @@ export default function Login() {
     </main>
   );
 }
+
 
